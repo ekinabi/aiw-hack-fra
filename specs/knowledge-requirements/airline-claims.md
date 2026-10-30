@@ -1,6 +1,6 @@
 # Knowledge Requirements: Airline Claims
 
-Stand der Recherche: **30. Oktober 2026**. Version 0.1, fachliche Arbeitsgrundlage für eine Demo; noch keine freigegebene Entscheidungsrichtlinie. Dieses Dokument definiert Kategorien, rechtliches Wissen, Belege und Handling. Es verändert und beschreibt keine bestehende Implementierung.
+Stand der Recherche: **30. Oktober 2026**. Version 0.2, ergänzt um den Abgleich mit Condors veröffentlichter Fluggastrechte-Seite; fachliche Arbeitsgrundlage für eine Demo, noch keine freigegebene Entscheidungsrichtlinie. Dieses Dokument definiert Kategorien, rechtliches Wissen, Belege und Handling. Es verändert und beschreibt keine bestehende Implementierung.
 
 ## 1. Auftrag, Abgrenzung und Quellenmethode
 
@@ -73,6 +73,8 @@ Beispiele: FRA–Tokio fällt beim Abflug grundsätzlich unter EU261, auch mit j
 ### 5.1 EU und EWR: am Stichtag anwendbares EU261-System
 
 Grundlagen: [Verordnung (EG) 261/2004][EU-LAW], ergänzende Rechtsprechung und [Kommissionsleitlinien 2024][EU-INTERPRET]. EU-Abflüge sind grundsätzlich unabhängig vom Carrier erfasst; Drittlandsabflüge in die EU grundsätzlich bei EU-Carrier, unter Berücksichtigung bereits im Drittland erhaltener Leistungen. Für EWR-Anwendung und Sondergebiete ist der genaue räumliche Geltungsbereich zu prüfen.
+
+**Zugangsvoraussetzungen:** Bestätigte Buchung und grundsätzlich rechtzeitiges Check-in; ohne mitgeteilte Meldeschlusszeit spätestens 45 Minuten vor veröffentlichtem Abflug. Die Check-in-Bedingung gilt nicht bei Annullierung. Art. 3 Abs. 2 erfasst auch bestimmte Umbuchungen durch Airline/Veranstalter. Kostenlose oder nicht öffentlich verfügbare Sondertarife sind grundsätzlich ausgenommen; Vielflieger-/andere kommerzielle Prämientickets bleiben erfasst. Nicht jeden Rabatt oder Prämienflug ausschließen. [Art. 3 EU261][EU-LAW]
 
 **C01/C02/C03: Ausgleich pro Person** bei erfüllten Voraussetzungen:
 
@@ -189,6 +191,26 @@ Die Reform [Richtlinie (EU) 2026/1024][PACKAGE-NEXT] ist getrennt zu versioniere
 
 **C09 als Handlingregel:** Zuerst feststellen, was tatsächlich verkauft wurde: konkrete Sitznummer, Sitzkategorie, zusätzliche Beinfreiheit, Kabinenklasse oder nur Präferenz. Dann Lieferung und Zahlung vergleichen. Ein kostenlos geänderter Fensterplatz erzeugt nicht automatisch Geld. Ein bezahltes, nicht erbrachtes Sitzprodukt kann einen Leistungsrefund begründen. Defekte Liegesitze, besondere Zugänglichkeitsanforderungen und Folgeschäden eskalieren. Ohne freigegebene Airline-Policy keine Kulanzbeträge ergänzen.
 
+### 7.1 Abgleich mit Condors veröffentlichter Fluggastrechte-Seite
+
+Quelle: [Condor Fluggastrechte][CONDOR-RIGHTS], abgerufen 30.10.2026; öffentliche Kundeninformation, keine vollständige interne Policy.
+
+| Seitenthema | Aufnahme in diese Wissensgrundlage |
+|---|---|
+| EU-Geltung, Verspätung, Nichtbeförderung, Annullierung | Abschnitt 5.1 deckt Betreuung, Ausgleich, Ersatzbeförderung, Erstattung und Ausnahmen ab. |
+| Kommunikation und Zahlung | Zwei Kommunikationsmöglichkeiten; Geldzahlung oder Gutschein mit Zustimmung. |
+| Späterer Wunschflug | Bei freiwillig später gewählter Ersatzreise trägt der Kunde zwischenzeitliche Betreuungskosten. |
+| Sitzreservierung, Direktbuchung | Reklamation über Condors Kontaktformular; Bordkartenkopie/-scan und Buchungsbestätigung beifügen. |
+| Sitzreservierung, Reisebüro/Veranstalter | Condor verweist an den jeweiligen Anbieter bzw. das beauftragte Reisebüro. |
+| Eskalation | Kontaktformular und zuständige staatliche Durchsetzungsstellen sind verlinkt. |
+| Weitere Länder | Verweise auf Tarmac Delay Plan, Kanada und Israel; keine Erweiterung des freigegebenen Länderscopes. |
+
+**Quellenkonflikte:** Condor nennt noch 90/314/EWG, formuliert den Refundbeginn als über fünf Stunden, verlangt einen verfehlten Reisezweck, verwendet inklusive Ankunftsgrenzen bei Annullierungen und relativiert Betreuung bei zusätzlicher Verzögerung. Diese Aussagen nicht als pauschale Ausschlussregeln übernehmen. Freiwilliger Sitzverzicht bleibt eine Vereinbarung; keine automatische gesetzliche Pauschale. [Condor][CONDOR-RIGHTS]
+
+**Maßgebliche rechtliche Präzisierung:** Art. 6 EU261 setzt die Refundschwelle auf mindestens fünf Stunden. Nach Art. 8 Abs. 1(a) betrifft die Zwecklosigkeit insbesondere bereits zurückgelegte Reiseabschnitte; sie ist keine universelle Voraussetzung für die Erstattung ungenutzter Abschnitte. Bei Annullierung bleiben die strikten Ankunftsgrenzen aus Art. 5 maßgeblich: weniger als vier bzw. zwei Stunden. Erwägungsgrund 18 zur Betreuung ist keine pauschale Befreiung von Art. 9. [EU261][EU-LAW] Richtlinie 90/314/EWG wurde zum 01.07.2018 aufgehoben; Abschnitt 7 verwendet die Nachfolgeregelung. [Art. 29 Richtlinie 2015/2302][PACKAGE-LAW]
+
+**Fachliche Ableitung für die Demo:** Buchungskanal und Sitzplatzbelege ergänzen die Fallaufnahme. Ein Verweis an den Vermittler ist ein Kontaktweg, keine automatische Aussage über fehlende Airlinehaftung. Bei widersprüchlicher Kundeninformation erhalten Reviewer den Konflikthinweis und die einschlägige Norm; fehlende Dokumente führen zur Nachforderung. Die Seite liefert keine allgemeinen Sitzplatzentschädigungsbeträge oder vollständigen Gepäck-/Kulanzregeln.
+
 ## 8. Fallbearbeitung und Mindestinformationen
 
 ### 8.1 Fachliche Zustände
@@ -208,10 +230,11 @@ Die Reform [Richtlinie (EU) 2026/1024][PACKAGE-NEXT] ist getrennt zu versioniere
 | Gruppe | Benötigte Informationen |
 |---|---|
 | Fall | Fall-ID, Eingangsdatum, Sprache, Kundenwunsch, erkannte Anliegen, verknüpfte Fälle, Bevollmächtigung soweit nötig |
-| Reise | Reise-/Buchungsdatum, Start/Ziel je Segment, Endziel, eine Buchung oder getrennte Tickets, ausführender/vertraglicher Carrier, Carrier-Rechtsraum, Linien-/Charterflug |
+| Reise | Reise-/Buchungsdatum, Buchungskanal und Vermittler/Veranstalter, Start/Ziel je Segment, Endziel, eine Buchung oder getrennte Tickets, ausführender/vertraglicher Carrier, Carrier-Rechtsraum, Linien-/Charterflug, Tarifart/Prämienticket |
 | Zeit | Ursprüngliche und geänderte lokale Zeiten mit Zeitzone, UTC, tatsächliche Abflug-/Endankunftszeit, Herkunft der Zeitdaten, Mitteilungszeitpunkt |
 | Störung | Ereignis, Ursache, Ursachennachweis, zumutbare Gegenmaßnahmen, rechtzeitiges Check-in/Boarding, Freiwilligkeit, angebotene und angenommene Alternativen |
 | Preis | Segmentpreis, einfacher Basispreis, Treibstoffzuschlag, Steuern, Zusatzleistungen, Zahlungsart, Währung, Refunds/Gutscheine/Zustimmungen |
+| Sitzplatz | Reserviertes und tatsächlich erhaltenes Sitzprodukt, Bordkarte, Buchungsbestätigung, Gebühr, Buchungskanal und zuständiger Reklamationskontakt |
 | Gepäck | Tag, PIR oder andere Meldung, Aufgabe/Zustellung, Verlustanerkennung, Schaden/Inventar, Wert/Alter, Reparatur, Wertdeklaration, schriftliche Anzeige |
 | Aufwand | Beleg, Betrag, Währung, Zweck, Datum, Notwendigkeit, bereits erstattete Positionen |
 | Recht | Regel-ID und Fassung, Anwendungszeitraum, Norm/Absatz, Quelle/Abrufdatum, geltendes Landprofil, offene Zuständigkeits-/Anrechnungsfragen |
@@ -255,6 +278,10 @@ Dies sind fachliche Szenarioentwürfe, keine erzeugten Datensätze. Betragsbeisp
 | D20 | Indien, unfreiwillig nicht befördert, Ersatz drei Stunden später; Basis einschließlich relevanter Treibstoffkomponente INR 4.000 | 200-%-Stufe: INR 8.000 bei erfüllten CAR-Voraussetzungen. |
 | D21 | Dieselbe Claim-Beschreibung mit Reisedatum Oktober 2026 und Oktober 2027 nach Reformbeginn | Unterschiedliche Regelversionen auswählen; Zukunftsregel nicht rückwirkend anwenden. |
 | D22 | EU-Ausgleich bereits bezahlt; weiterer identischer Antrag über Vertreter | Doppelbearbeitung erkennen, bisherigen Bescheid/Zahlung verifizieren. |
+| D23 | C09-Direktbuchung, Leistungsnachweis fehlt | Belegnachforderung und Kontaktweg gemäß Abschnitt 7.1; kein erfundener Ausgleichsbetrag. |
+| D24 | C09 über Vermittler gebucht | Buchungskanal im Routing berücksichtigen; daraus keine automatische Haftungsablehnung ableiten. |
+| D25 | EU-Abflug genau fünf Stunden verspätet, Kunde verzichtet auf ungenutzten Flug | Gesetzlichen Refundbeginn anwenden; vereinfachte Webseitenformulierung darf Anspruch nicht verhindern. |
+| D26 | EU-Annullierung zehn Tage vorher, Ersatz eine Stunde früher und genau vier Stunden später | Vier-Stunden-Grenze ist nicht unterschritten; diese Ausnahme befreit nicht vom Ausgleich. Andere Voraussetzungen separat prüfen. |
 
 Zusätzlich systematisch Grenzwerte variieren: 1.499/1.500/1.501 km, 2:59/3:00/3:01 Stunden, 13/14/15 Tage Vorlauf, gültige/fehlende Belege, widersprüchliche Ursachen, einzelne/mehrere Anliegen, Hin-/Rückreise, unterschiedliche Carrier, Kundenwahl, Teilzahlungen und Fristbeginn. Für Thailand ausdrücklich genau fünf Stunden gegenüber mehr als fünf Stunden testen. Für US-Denied-Boarding Ankunfts-, für Indien Ersatzabflugzeiten verwenden.
 
@@ -264,7 +291,7 @@ Die Wissensgrundlage ist als Demo-Basis geeignet, wenn Fachverantwortliche die S
 
 Vor einer operativen Automatisierung sind insbesondere offen:
 
-- **Interne Policies:** tatsächliche Condor-Bedingungen, Kulanzgrenzen, Reparaturpartner, Beleganforderungen und genehmigte Musterfälle wurden nicht bereitgestellt und werden nicht erfunden.
+- **Interne Policies:** Die öffentliche Condor-Fluggastrechteinformation ist in Abschnitt 7.1 berücksichtigt. Vollständige Beförderungsbedingungen, interne Kulanzgrenzen, Reparaturpartner, weitere Beleganforderungen und genehmigte Musterfälle fehlen weiterhin und werden nicht erfunden.
 - **Länderergänzungen:** nationale Anspruchs-/Verjährungsfristen und gerichtliche Zuständigkeiten; indische Inlandsgepäckumsetzung; abschließende chinesische Grenzwertbekanntmachung 2026.
 - **Internationale Überschneidung:** Anrechnung bei mehreren Rechtsordnungen, Veranstalter, Versicherung, Codeshare und getrennten Tickets.
 - **Japan:** belastbare Carrierprofile statt einer vermeintlichen nationalen Pauschalregel; das Nichtauffinden einer allgemeinen Pauschale ersetzt keine individuelle Rechtsprüfung.
@@ -279,6 +306,7 @@ Normen und Behördeninformationen sind Grundlage der Rechtsabschnitte; Airline-S
 
 | Quellenfamilie | Kernquellen und Einordnung |
 |---|---|
+| Condor | [Fluggastrechte][CONDOR-RIGHTS]: öffentliche Kundeninformation; Abdeckung und rechtliche Abweichungen in Abschnitt 7.1 |
 | Europa | [EU261][EU-LAW], [Auslegungsleitlinien][EU-INTERPRET], [Reform mit späterem Anwendungsbeginn][EU-NEXT], [CAA][UK-DELAY], [BAZL][CH-DELAY] |
 | USA | DOT: [Refund][US-REFUND], [Nichtbeförderung][US-BOARDING], [Gepäck][US-BAG] |
 | Internationales Gepäck | [ICAO-Grenzen][MC-LIMITS], [Vertragsstaaten][MC-PARTIES], [EU-Haftungsumsetzung][MC-EU] |
@@ -288,6 +316,7 @@ Normen und Behördeninformationen sind Grundlage der Rechtsabschnitte; Airline-S
 | Japan | [Staatliche Verbraucherinformation][JP-CONSUMER]; [ANA][JP-ANA] und [JAL][JP-JAL] als konkrete Carrierbeispiele |
 | Pauschalreise | [Richtlinie 2015/2302][PACKAGE-LAW], [Verbraucherübersicht][PACKAGE-GUIDE], [Reform 2026/1024][PACKAGE-NEXT] |
 
+[CONDOR-RIGHTS]: https://www.condor.com/de/hilfe-kontakt/fluggastrechte.jsp "Condor Fluggastrechte; Abgleich 30.10.2026, einschließlich Sitzplatzreklamation und Quellenkonflikten"
 [EU-LAW]: https://eur-lex.europa.eu/eli/reg/2004/261/oj/eng "Verordnung 261/2004, insbesondere Art. 2–10"
 [EU-GUIDE]: https://europa.eu/youreurope/citizens/travel/passenger-rights/air/ "Your Europe: Fluggastrechte; Gepäckbetrag dort nicht als aktuelle Grenze verwenden"
 [EU-INTERPRET]: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ%3AC_202405687 "Kommissionsleitlinien C/2024/5687"
