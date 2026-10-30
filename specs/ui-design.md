@@ -12,3 +12,5 @@ Die zwei Apps verwenden `apps/shared/tokens.css`, initial aus dem repositoryweit
 - Mitarbeiter-App: kompakte Vorgangsliste, echte persistierte Prozessschritte, auffällige Übergaben; Bearbeitung erst nach Übernahme.
 
 Die internen Status- und Zeitlabels nutzen 10–14 px für die verdichtete operative Darstellung. Kunden-Fließtext bleibt bei 16 px. Beide Apps stapeln sich mobil; Status und Aktionen bleiben sichtbar. Tokenwerte sind Prototyp-Konventionen, keine offizielle Corporate-Design-Spezifikation.
+
+Vorgangsliste und Detailüberschrift zeigen die vorhandene KI-Zusammenfassung des Anliegens, auf höchstens 200 Zeichen an einer Wortgrenze begrenzt. Der ursprüngliche Nachrichtentext bleibt im Bereich „Eingang & Belege“ erhalten.
