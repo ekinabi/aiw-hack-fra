@@ -2,6 +2,8 @@
 
 Die zwei Apps verwenden `apps/shared/tokens.css`, initial aus dem repositoryweiten Condor-UI-Skill übernommen. Das ist die gemeinsame Arbeitsquelle für Farben, Schrift, Abstände, Controls und Status. `apps/shared/base.css` definiert wiederverwendete Grundelemente.
 
+`apps/kiosk/` bildet den gemeinsamen Frontend-Einstieg mit zwei direkt sichtbaren Profil-Schaltflächen oben rechts. Die beiden Experiences werden einmalig als Module eingebunden und bleiben beim Wechsel erhalten. Shadow DOM trennt ihre vorhandenen Styles und DOM-Selektoren; die gemeinsamen Condor-Tokens werden vererbt. Das ist UI-Isolation, keine Zugriffskontrolle. Aktives Profil: `aria-pressed`, gelbe Fläche, dunkler Rahmen und fetter Text. Die Kundenansicht ist der Erststart; danach gilt die lokal gespeicherte Rollenwahl. Es gibt keine zusätzliche Benutzerverwaltung.
+
 - Gelbe Hauptaktionen mit dunkler Schrift; Weiß auf neutraler Fläche.
 - Kleine gelb-weiße Streifenfläche als Markenakzent; Text steht daneben.
 - Plain-Text-Markenlabel „condor“, keine nachgezeichnete Bildmarke oder fremde Fontdateien.

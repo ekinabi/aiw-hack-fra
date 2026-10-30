@@ -15,6 +15,19 @@ async function setup(t){
   return {...app,request,settle};
 }
 
+test('kiosk serves both experiences and routes each API namespace correctly',async t=>{
+  const {server,settle}=await setup(t),base=`http://127.0.0.1:${server.address().port}`;
+  assert.match(await(await fetch(base)).text(),/Demo-Profil wechseln/);
+  assert.match(await(await fetch(base+'/customer/view.html')).text(),/intake-form/);
+  assert.match(await(await fetch(base+'/internal/view.html')).text(),/breadcrumb/);
+  assert.equal((await(await fetch(base+'/customer/api/health')).json()).mode,'demo');
+  assert.equal((await(await fetch(base+'/internal/api/health')).json()).liveAvailable,false);
+  assert.equal((await fetch(base+'/customer/api/cases')).status,404);
+  const response=await fetch(base+'/customer/api/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({submissionId:randomUUID(),email:'kiosk@example.com',message:'Kiosk-Test: Gepäck doppelt berechnet.',attachments:[]})});
+  assert.equal(response.status,202);const c=await settle((await response.json()).id);
+  const cases=await(await fetch(base+'/internal/api/cases')).json();assert.ok(cases.some(item=>item.id===c.id));
+});
+
 test('customer intake is isolated, idempotent; reply resumes the same case; human response and quality approval create reusable reference',async t=>{
   const {request,settle,store}=await setup(t),submissionId=randomUUID();
   const body={submissionId,email:'test@example.com',message:'Mein Gepäck wurde doppelt berechnet. Bitte erstatten.',attachments:[],scopeConfirmed:true,priorRefund:false,bookingVerified:true};

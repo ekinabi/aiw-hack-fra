@@ -1,0 +1,4 @@
+:host{display:block;min-width:0}
+.shell{min-height:calc(100dvh - 80px)}
+.sidebar{top:80px;height:calc(100dvh - 80px)}
+@media(max-width:650px){.sidebar{top:auto;height:auto}}

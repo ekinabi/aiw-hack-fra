@@ -2,11 +2,13 @@
 
 Seit 30. Oktober 2026 ist zusätzlich zur lokalen App eine separate Sites-Version veröffentlicht:
 
-- Kunden-App: https://condor-care-ekin-1030.statworx-par-2884.chatgpt.site/
-- Mitarbeiter-App: https://condor-care-ekin-1030.statworx-par-2884.chatgpt.site/internal
+- Gemeinsame App: https://condor-care-ekin-1030.statworx-par-2884.chatgpt.site/
+- Direkt zur Mitarbeiteransicht: https://condor-care-ekin-1030.statworx-par-2884.chatgpt.site/#workbench
 - Site-ID: `appgprj_6ae4981feb048191bdd1c027165ff3bb`
 
-Die Site ist für die in Sites freigegebenen Teammitglieder zugänglich (bei Veröffentlichung Ekin und Michael), mit ChatGPT-Anmeldung. Beide Oberflächen und die internen Fall-APIs sind für diese Personen erreichbar. Es gibt noch keine getrennten Kunden- und Mitarbeiterrollen innerhalb der Site. Vor einer Freigabe an echte Kunden muss diese Zugriffstrennung ergänzt werden.
+Die Site ist über ihre bestehende Sites-Freigabe zugänglich (aktuell Workspace), mit ChatGPT-Anmeldung. Oben rechts wechselt „Kunde | Mitarbeiter“ ohne Seitenwechsel zwischen zwei getrennten Experiences. Erststart ist die Kundenansicht; danach wird die zuletzt verwendete Rolle lokal gemerkt. Formulare, Anhänge, Fallauswahl und ungespeicherte Antwortentwürfe bleiben beim Rollenwechsel erhalten. Beide Oberflächen und die internen Fall-APIs sind für die freigegebenen Personen erreichbar. Der Profilwechsel ist ausschließlich eine Demo-Funktion ohne Benutzerverwaltung oder rollenbasierte Zugriffskontrolle.
+
+Ein HTML-Einstieg und `apps/kiosk/app.js` laden die Kunden- und Mitarbeitermodule in getrennte Shadow-DOM-Bereiche derselben Seite. Es werden keine separaten Sites, Browserfenster oder eingebetteten Seiten benötigt. `/internal` leitet auf `/#workbench` um. Die Module sprechen explizit `/customer/api/…` und `/internal/api/…` an; bisherige Kunden-API-Pfade bleiben kompatibel.
 
 ## Architektur und Daten
 
@@ -27,3 +29,5 @@ Für Sites-Änderungen: bestehenden Quellcode mit dem Sites-Source-Helper öffne
 ## Prüfung der Portierung
 
 Der Produktionsbuild ist erfolgreich. Kundeneingang und Kundenantwort wurden in der lokalen Sites-Vorschau geprüft. Ein gezielter Speichertest prüft 2-MB-Anhänge im Objektspeicher, Wiederladen, die Erkennung wiederholter Übermittlungen und den Schutz freigegebener Referenzen gegen veraltete Qualitätsreviews. Sites hat die Veröffentlichung erfolgreich bestätigt; die Live-URL zeigt die erwartete ChatGPT-Anmeldung. Ein angemeldeter Live-Durchlauf auf der Site steht noch aus.
+
+Die gemeinsame Oberfläche wurde bei 1440 px und 375 px geprüft: Rollenwechsel, gemerkte Rolle bei erneutem Öffnen, Tastaturfokus, Kundeneingabe und Erhalt ungespeicherter Mitarbeiterentwürfe. Der zusätzliche Kiosk-Smoke-Test prüft beide Ansichtsvorlagen und die getrennten API-Namensräume auf einem lokalen Listener.

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Customer Care · Condor</title>
+  <link rel="stylesheet" href="/kiosk/style.css">
+</head>
+<body>
+  <header class="profile-bar">
+    <div class="profile-brand">Condor <span>Customer Care</span><small>Demo</small></div>
+    <div class="profile-selector" role="group" aria-label="Demo-Profil wechseln">
+      <button type="button" data-profile="customer" aria-pressed="true" aria-controls="customer-experience">Kunde</button>
+      <button type="button" data-profile="internal" aria-pressed="false" aria-controls="internal-experience">Mitarbeiter</button>
+    </div>
+  </header>
+  <div id="profile-status" class="profile-status" role="status" aria-live="polite"></div>
+  <section id="customer-experience" aria-label="Kundenansicht" hidden></section>
+  <section id="internal-experience" aria-label="Mitarbeiteransicht" hidden></section>
+  <noscript>Bitte JavaScript aktivieren, um die Kunden- und Mitarbeiteransicht zu verwenden.</noscript>
+  <script type="module" src="/kiosk/app.js"></script>
+</body>
+</html>

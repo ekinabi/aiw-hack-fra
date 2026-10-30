@@ -161,17 +161,33 @@ export function createApp({store:providedStore,hosted=false,databasePath=process
       }
       const files={'/':['apps/'+audience+'/index.html','text/html'],'/app.js':['apps/'+audience+'/app.js','text/javascript'],'/style.css':['apps/'+audience+'/style.css','text/css'],
         '/shared/base.css':['apps/shared/base.css','text/css'],'/shared/tokens.css':['apps/shared/tokens.css','text/css'],'/shared/files.js':['apps/shared/files.js','text/javascript'],'/shared/ui.js':['apps/shared/ui.js','text/javascript']};
+      if(audience==='internal'&&!hosted){
+        files['/']=['apps/kiosk/index.html','text/html'];
+        files['/internal']=['apps/kiosk/index.html','text/html'];
+        for(const role of ['customer','internal']){
+          files[`/${role}/view.html`]=[`apps/${role}/index.html`,'text/html'];
+          files[`/${role}/app.js`]=[`apps/${role}/app.js`,'text/javascript'];
+          files[`/${role}/style.css`]=[`apps/${role}/style.css`,'text/css'];
+        }
+        for(const file of ['app.js','style.css','experience.css'])files['/kiosk/'+file]=['apps/kiosk/'+file,file.endsWith('.js')?'text/javascript':'text/css'];
+      }
       if(req.method==='GET'&&files[path]){const [file,type]=files[path];let data=await readFile(resolve(root,file));if(hosted&&audience==='internal'&&path==='/')data=Buffer.from(data.toString().replace('<html lang="de">','<html lang="de" data-api-base="/internal/api">').replace('href="./style.css"','href="/internal/style.css"').replace('src="./app.js"','src="/internal/app.js"'));res.writeHead(200,{'Content-Type':`${type}; charset=utf-8`});return res.end(data);}
       throw new HttpError(404,'Nicht gefunden.');
     }catch(error){json({error:error instanceof HttpError?error.message:'Interner Fehler. Bitte erneut versuchen.'},error.status||500);}
   };
-  const server=createServer(handler('internal')),customerServer=createServer(handler('customer'));
+  const internalHandler=handler('internal'),customerHandler=handler('customer');
+  const kioskHandler=(req,res)=>{
+    const prefix=['/customer/api/','/internal/api/'].find(prefix=>req.url.startsWith(prefix));
+    if(prefix){req.url=req.url.slice('/customer'.length);return(prefix.startsWith('/customer')?customerHandler:internalHandler)(req,res);}
+    return internalHandler(req,res);
+  };
+  const server=createServer(kioskHandler),customerServer=createServer(customerHandler);
   server.requestTimeout=90000;customerServer.requestTimeout=90000;
-  return {server,customerServer,store,workflow,internalHandler:handler('internal'),customerHandler:handler('customer')};
+  return {server,customerServer,store,workflow,internalHandler,customerHandler};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const {server,customerServer,store,workflow}=createApp();const port=Number(process.env.PORT||4180),customerPort=Number(process.env.CUSTOMER_PORT||4181);
-  server.listen(port,'127.0.0.1',()=>{console.log(`Mitarbeiter-App · http://127.0.0.1:${port}`);workflow.resume().catch(()=>console.error('Workflow konnte nicht wiederaufgenommen werden.'));});
+  server.listen(port,'127.0.0.1',()=>{console.log(`Condor Demo · http://127.0.0.1:${port}`);workflow.resume().catch(()=>console.error('Workflow konnte nicht wiederaufgenommen werden.'));});
   customerServer.listen(customerPort,'127.0.0.1',()=>console.log(`Kunden-App · http://127.0.0.1:${customerPort}`));
   const close=async()=>{await workflow.stop();await Promise.all([new Promise(r=>server.close(r)),new Promise(r=>customerServer.close(r))]);store.close();process.exit(0);};process.on('SIGTERM',close);process.on('SIGINT',close);
 }
