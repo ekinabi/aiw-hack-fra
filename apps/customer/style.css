@@ -11,3 +11,9 @@ header{display:flex;justify-content:space-between;align-items:center;padding:24p
 .success:not([hidden]) .success-icon{animation:condor-success-in 240ms var(--condor-motion-ease)}
 @media(max-width:600px){#intro p{font-size:16px}.intake{padding:24px 20px}.field em{line-height:1.5}}
 @media(prefers-reduced-motion:reduce){.success-icon{animation:none!important}}
+
+header .condor-logo{width:184px}
+main>.stripe{width:144px;height:14px;background-size:auto}
+.intake{border-top:4px solid var(--condor-brand-sunshine);box-shadow:0 8px 28px rgb(32 32 32 / 4%)}
+footer{flex-wrap:wrap;align-items:center}
+@media(max-width:600px){header .condor-logo{width:154px}main>.stripe{width:120px;height:12px}}

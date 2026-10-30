@@ -166,6 +166,7 @@ export function createApp({store:providedStore,hosted=false,databasePath=process
       }
       const files={'/':['apps/'+audience+'/index.html','text/html'],'/app.js':['apps/'+audience+'/app.js','text/javascript'],'/style.css':['apps/'+audience+'/style.css','text/css'],
         '/shared/base.css':['apps/shared/base.css','text/css'],'/shared/tokens.css':['apps/shared/tokens.css','text/css'],'/shared/files.js':['apps/shared/files.js','text/javascript'],'/shared/upload-limits.js':['apps/shared/upload-limits.js','text/javascript'],'/shared/ui.js':['apps/shared/ui.js','text/javascript']};
+      for(const [name,type] of [['condor-logo.jpg','image/jpeg'],['InterVariable-latin.woff2','font/woff2'],['Inter-LICENSE.txt','text/plain']])files['/shared/assets/'+name]=['apps/shared/assets/'+name,type];
       if(audience==='internal'&&!hosted){
         files['/']=['apps/kiosk/index.html','text/html'];
         files['/internal']=['apps/kiosk/index.html','text/html'];

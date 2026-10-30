@@ -18,3 +18,7 @@
 .profile-selector button:focus-visible{box-shadow:var(--condor-focus-shadow)}
 .profile-status{font-size:14px}
 @media(max-width:650px){.profile-selector button{min-width:72px}}
+
+.profile-brand .condor-logo{width:148px}
+.profile-brand{gap:16px}
+@media(max-width:650px){.profile-brand{gap:0}.profile-brand .condor-logo{width:112px}.profile-brand>small{display:none}}

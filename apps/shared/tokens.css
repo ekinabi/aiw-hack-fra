@@ -24,7 +24,7 @@
   --condor-error-bg: #fff1f0;
   --condor-info: #005a9c;
   --condor-info-bg: #edf5fc;
-  --condor-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --condor-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --condor-text-small: 0.875rem;
   --condor-text-body: 1rem;
   --condor-text-lead: 1.25rem;

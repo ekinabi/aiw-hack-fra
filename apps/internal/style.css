@@ -10,3 +10,10 @@
 .person small{overflow-wrap:anywhere}.person>div{min-width:0}
 .draft-body{line-height:1.75}
 @media(max-width:650px){.heading h1{font-size:28px}.detail-head h2{font-size:21px}.search,.draft-subject,.draft-body{font-size:16px}}
+
+.sidebar .brand{align-self:flex-start}
+.sidebar .condor-logo{width:166px}
+.sidebar .stripe{width:96px;height:10px}
+footer{flex-wrap:wrap;align-items:center}
+@media(max-width:1200px) and (min-width:651px){.sidebar .condor-logo{width:144px}}
+@media(max-width:650px){.sidebar .condor-logo{width:154px}.sidebar .stripe{width:64px;height:8px}}
