@@ -11,16 +11,26 @@ Die Git-Projektbasis ist eingerichtet. Anwendung, Technologie-Stack und Deployme
 ```sh
 git clone https://github.com/ekinabi/aiw-hack-fra.git
 cd aiw-hack-fra
-git switch -c codex/meine-aenderung
+git switch main
+git pull --ff-only origin main
 ```
 
-Änderungen committen, den Arbeitsbranch pushen und einen Pull Request nach `main` öffnen:
+Zwei Developer arbeiten parallel direkt auf `main`, ohne Feature-Branches oder Pull Requests. Vor jeder neuen Entwicklungsaufgabe den Status prüfen und immer `git pull --ff-only origin main` ausführen. Die verbindlichen Regeln stehen in [AGENTS.md](AGENTS.md).
+
+Jedes fertige Feature gezielt prüfen, committen und sofort synchronisieren:
 
 ```sh
 git add <dateien>
 git commit -m "Describe change"
-git push -u origin codex/meine-aenderung
+git pull --rebase origin main
+git push origin main
 ```
+
+## Projektstruktur
+
+- [apps/customer/](apps/customer/): Kundenbereich.
+- [apps/internal/](apps/internal/): Bereich für interne Mitarbeiter.
+- [specs/](specs/): Anforderungen, Dokumente, Design und Implementierungs-Guidelines.
 
 ## Konfiguration
 
