@@ -10,6 +10,7 @@ import {demoMapping,decide,workflowDecision,templateDraft} from './engine.mjs';
 import {mapWithLLM,draftWithLLM} from './llm.mjs';
 import {intakeInput} from './intake.mjs';
 import {createWorkflow,deliverLocally,activeStates} from './workflow.mjs';
+import {SOURCE_CASE_MAX_BYTES,CASE_ATTACHMENT_MAX_BYTES,sourceBytes} from '../apps/shared/upload-limits.js';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 async function readJson(req) {
@@ -24,7 +25,10 @@ const metadata=a=>a.map(({data,text,...rest})=>({...rest,bytes:data?Buffer.from(
 export function createApp({store:providedStore,hosted=false,databasePath=process.env.DATABASE_PATH||resolve(root,'.data/care.sqlite'),apiKey=process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL||'gpt-4.1-mini',mapper=mapWithLLM,drafter=draftWithLLM}={}) {
   const store=providedStore||createStore(databasePath), busy=new Set();
   const workflow=createWorkflow({store,busy,apiKey,model,mapper,drafter,parallel:hosted});
-  const checkUploadSize=attachments=>{if(hosted&&attachments.reduce((n,a)=>n+(a.data?Buffer.from(a.data,'base64').length:Buffer.byteLength(a.text||'')),0)>2*1024*1024)throw new HttpError(413,'In der gehosteten Demo sind pro Fall höchstens 2 MB Unterlagen möglich.');};
+  const checkUploadSize=attachments=>{
+    if(attachments.reduce((n,a)=>n+sourceBytes(a),0)>SOURCE_CASE_MAX_BYTES)throw new HttpError(413,'Die Originaldateien dürfen pro Anliegen zusammen höchstens 50 MB groß sein, einschließlich früherer Unterlagen.');
+    if(hosted&&attachments.reduce((n,a)=>n+(a.data?Buffer.from(a.data,'base64').length:Buffer.byteLength(a.text||'')),0)>2*1024*1024)throw new HttpError(413,'Diese Bereitstellung erlaubt insgesamt 2 MB aufbereitete Unterlagen. Bitte weniger Dateien auswählen.');
+  };
   const handler=audience=>async(req,res)=>{
     const json=(value,status=200)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));};
     res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Cache-Control','no-store');
@@ -50,7 +54,7 @@ export function createApp({store:providedStore,hosted=false,databasePath=process
           const body=await readJson(req);let c;
           try{c=await store.get(String(body.id));}catch{throw new HttpError(404,'Anliegen nicht gefunden.');}
           if(!body.submissionId||c.submissionId!==body.submissionId)throw new HttpError(404,'Anliegen nicht gefunden.');
-          if(path.endsWith('/status'))return json({id:c.id,status:c.workflow?.status==='waiting_customer'?'reply_needed':['quality_review','closed','reviewed'].includes(c.workflow?.status)?'answered':'processing',messages:(c.correspondence||[]).map(m=>({direction:m.direction,at:m.at,text:m.text,subject:m.subject,attachmentNames:m.attachmentNames||[]}))});
+          if(path.endsWith('/status'))return json({id:c.id,remainingSourceBytes:Math.max(0,SOURCE_CASE_MAX_BYTES-c.attachments.reduce((n,a)=>n+sourceBytes(a),0)),status:c.workflow?.status==='waiting_customer'?'reply_needed':['quality_review','closed','reviewed'].includes(c.workflow?.status)?'answered':'processing',messages:(c.correspondence||[]).map(m=>({direction:m.direction,at:m.at,text:m.text,subject:m.subject,attachmentNames:m.attachmentNames||[]}))});
           if(typeof body.replyId!=='string'||!/^[a-f0-9-]{36}$/.test(body.replyId))throw new HttpError(400,'Antwort-ID fehlt.');
           if(c.correspondence?.some(m=>m.id===body.replyId))return json({id:c.id,received:true});
           if(c.workflow?.status!=='waiting_customer'||busy.has(c.id))throw new HttpError(409,'Der Fall wird bereits bearbeitet. Bitte den Status aktualisieren.');
@@ -58,7 +62,7 @@ export function createApp({store:providedStore,hosted=false,databasePath=process
           const attachments=[...c.attachments,...reply.attachments];
           const size=attachments.reduce((n,a)=>n+(a.data?Buffer.from(a.data,'base64').length:Buffer.byteLength(a.text||'')),0);
           checkUploadSize(attachments);
-          if(attachments.length>10||size>16*1024*1024||c.message.length+reply.message.length>40000)throw new HttpError(400,'Das Anliegen erreicht die Größenbegrenzung. Bitte die zusätzlichen Informationen als kurze Textantwort senden.');
+          if(attachments.length>10||size>CASE_ATTACHMENT_MAX_BYTES||c.message.length+reply.message.length>40000)throw new HttpError(400,'Das Anliegen erreicht die Größenbegrenzung. Bitte die zusätzlichen Informationen als kurze Textantwort senden.');
           c.attachments=attachments;c.message+='\n\nKundenantwort:\n'+reply.message;
           c.correspondence.push({id:body.replyId,direction:'inbound',at:new Date().toISOString(),text:reply.message,attachmentNames:reply.attachments.map(a=>a.name)});
           c.version++;await store.save(c);await store.event(c.id,'customer_replied',{attachmentNames:reply.attachments.map(a=>a.name)});await workflow.enqueue(c.id);return json({id:c.id,received:true},202);
@@ -160,7 +164,7 @@ export function createApp({store:providedStore,hosted=false,databasePath=process
         throw new HttpError(405,'Methode nicht unterstützt.');
       }
       const files={'/':['apps/'+audience+'/index.html','text/html'],'/app.js':['apps/'+audience+'/app.js','text/javascript'],'/style.css':['apps/'+audience+'/style.css','text/css'],
-        '/shared/base.css':['apps/shared/base.css','text/css'],'/shared/tokens.css':['apps/shared/tokens.css','text/css'],'/shared/files.js':['apps/shared/files.js','text/javascript'],'/shared/ui.js':['apps/shared/ui.js','text/javascript']};
+        '/shared/base.css':['apps/shared/base.css','text/css'],'/shared/tokens.css':['apps/shared/tokens.css','text/css'],'/shared/files.js':['apps/shared/files.js','text/javascript'],'/shared/upload-limits.js':['apps/shared/upload-limits.js','text/javascript'],'/shared/ui.js':['apps/shared/ui.js','text/javascript']};
       if(audience==='internal'&&!hosted){
         files['/']=['apps/kiosk/index.html','text/html'];
         files['/internal']=['apps/kiosk/index.html','text/html'];

@@ -28,6 +28,22 @@ test('kiosk serves both experiences and routes each API namespace correctly',asy
   const cases=await(await fetch(base+'/internal/api/cases')).json();assert.ok(cases.some(item=>item.id===c.id));
 });
 
+test('phone-photo budget includes previous submissions without discarding existing attachments',async t=>{
+  const {request,settle,store}=await setup(t),submissionId=randomUUID();
+  const bytes=Buffer.alloc(1600000);bytes.set([255,216,255]);
+  const photo={name:'phone.jpg',type:'image/jpeg',data:bytes.toString('base64'),sourceBytes:20*1024*1024,optimized:true};
+  const result=await request(true,'/intake',{submissionId,email:'photos@example.com',message:'Bitte meine doppelte Gepäckgebühr prüfen.',attachments:[photo,photo]});
+  assert.equal(result.status,202);const id=result.data.id;await settle(id);
+  let c=(await request(false,`/cases/${id}/claim`,{version:store.get(id).version,reviewer:'Photo test'})).data;
+  c=(await request(false,`/cases/${id}/review`,{version:c.version,reviewer:'Photo test',minutes:1,confirmed:true,notes:'Test einer Nachforderung.',action:'request_information'})).data;
+  assert.equal(c.workflow.status,'waiting_customer');
+  const inbox=await request(true,'/customer/status',{id,submissionId});assert.equal(inbox.data.remainingSourceBytes,10*1024*1024);
+  const reply={id,submissionId,replyId:randomUUID(),message:'Noch ein Foto.',attachments:[photo]};
+  assert.equal((await request(true,'/customer/reply',reply)).status,413);assert.equal(store.get(id).attachments.length,2);
+  reply.attachments=[{...photo,sourceBytes:10*1024*1024}];assert.equal((await request(true,'/customer/reply',reply)).status,202);await settle(id);
+  assert.equal(store.get(id).attachments.length,3);
+});
+
 test('customer intake is isolated, idempotent; reply resumes the same case; human response and quality approval create reusable reference',async t=>{
   const {request,settle,store}=await setup(t),submissionId=randomUUID();
   const body={submissionId,email:'test@example.com',message:'Mein Gepäck wurde doppelt berechnet. Bitte erstatten.',attachments:[],scopeConfirmed:true,priorRefund:false,bookingVerified:true};

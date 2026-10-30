@@ -19,7 +19,7 @@ Für Vercel gibt es einen Function-Adapter und Neon/Postgres-Speicherung. Kunden
 
 ## Kundeneingang
 
-Nur Nachricht oder Datei und Kontakt-E-Mail sind erforderlich. Name und Buchung sind optional. Unterstützt werden TXT, EML, CSV, JSON, PDF, PNG, JPEG und WebP. Maximal fünf Dateien je Einreichung, 4 MB pro Datei, insgesamt 8 MB. Texte maximal 100.000 Zeichen je Datei. Ein Fall kann nach Antworten bis zu zehn Dateien / 16 MB und 40.000 Zeichen Nachrichten enthalten. Andere Formate werden sichtbar abgewiesen; universelle Dateierkennung ist nicht implementiert.
+Nur Nachricht oder Datei und Kontakt-E-Mail sind erforderlich. Name und Buchung sind optional. Unterstützt werden TXT, EML, CSV, JSON, PDF, PNG, JPEG und WebP. Maximal fünf Dateien je Einreichung. Fotos bis 20 MB werden im Browser verkleinert; Originaldateien eines Falls zusammen höchstens 50 MB. Andere Dateiformate maximal 4 MB. Die aufbereitete Übertragung bleibt auf 8 MB je Einreichung begrenzt. Texte maximal 100.000 Zeichen je Datei. Ein Fall kann nach Antworten bis zu zehn Dateien / 16 MB und 40.000 Zeichen Nachrichten enthalten. Andere Formate werden sichtbar abgewiesen; universelle Dateierkennung ist nicht implementiert.
 
 JSON wird syntaktisch geparst, CSV in Zeilen und Spalten gelesen. Text wird als Kontext verwendet. PDFs und Bilder werden im Live-Modus als multimodale Eingaben an die Responses API übergeben. Im Demo-Modus werden sie als ungelesen markiert und erfordern eine Übergabe. EML wird als Rohtext verarbeitet; verschachtelte MIME-Anhänge werden nicht gesondert extrahiert. Extrahierte Buchungsangaben bleiben unbestätigte Kundenangaben. Kundendaten können keine Verifikationsflags, Reviews oder Freigaben setzen.
 

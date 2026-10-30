@@ -7,6 +7,16 @@ import {validateMapping,structuredResponse,inputContent} from '../server/llm.mjs
 const sample=()=>structuredClone(seedCases[0]);
 const assess=(c,mode='demo')=>decide(c,demoMapping(c),mode);
 
+test('optimized phone photos retain original-size limits and reject invalid size metadata',()=>{
+  const photo={name:'phone.jpg',type:'image/jpeg',data:Buffer.from([255,216,255,0]).toString('base64'),sourceBytes:20*1024*1024,optimized:true};
+  const c=sample();c.attachments=[photo];
+  assert.equal(validateInput(c).attachments[0].sourceBytes,20*1024*1024);
+  assert.equal(validateInput(c).attachments[0].optimized,true);
+  for(const size of [20*1024*1024+1,-1,0,3,1.5,'200']){c.attachments=[{...photo,sourceBytes:size}];assert.throws(()=>validateInput(c),/Dateigröße/);}
+  c.attachments=[photo,photo,{...photo,sourceBytes:10*1024*1024}];assert.equal(validateInput(c).attachments.length,3);
+  c.attachments=[photo,photo,{...photo,sourceBytes:10*1024*1024+1}];assert.throws(()=>validateInput(c),/50 MB/);
+});
+
 test('three brief scenarios: eligible, missing evidence, whole-case specialist',()=>{
   assert.deepEqual(seedCases.map(c=>assess(c).route),['ready','missing','specialist']);
   assert.equal(assess(seedCases[2]).amount,null);

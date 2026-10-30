@@ -1,7 +1,13 @@
+import {PHOTO_MAX_BYTES,SOURCE_CASE_MAX_BYTES,FILE_MAX_BYTES,REQUEST_ATTACHMENT_MAX_BYTES,sourceBytes} from '../apps/shared/upload-limits.js';
 export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 const check = (condition, message) => { if (!condition) throw new HttpError(400, message); };
+function fileMetadata(a,type,bytes){
+  const original=a.sourceBytes??bytes;
+  check(Number.isSafeInteger(original)&&original>=bytes&&original<=(type.startsWith('image/')?PHOTO_MAX_BYTES:FILE_MAX_BYTES),'Ungültige Dateigröße: Fotos maximal 20 MB, andere Dateien maximal 4 MB.');
+  return {sourceBytes:original,optimized:a.optimized===true};
+}
 function str(value, label, max, required = false) {
   check(typeof value === 'string' && value.length <= max && (!required || value.trim().length > 0), `${label}: ungültig oder zu lang.`);
   return value.trim();
@@ -35,15 +41,16 @@ export function validateInput(raw) {
     const type = str(a.type, 'Dateityp', 100, true);
     check(['text/plain','message/rfc822','text/csv','application/json','application/pdf','image/png','image/jpeg','image/webp'].includes(type), 'Nicht unterstützter Dateityp.');
     if (type.startsWith('text/') || ['message/rfc822','application/json'].includes(type)) {
-      const text = str(a.text, 'Dateiinhalt', 100000, true); bytes += Buffer.byteLength(text); return {name,type,text};
+      const text = str(a.text, 'Dateiinhalt', 100000, true),size=Buffer.byteLength(text);bytes+=size;return {name,type,text,...fileMetadata(a,type,size)};
     }
     check(typeof a.data === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(a.data), 'Ungültige Dateidaten.');
     const buffer = Buffer.from(a.data,'base64'); bytes += buffer.length;
-    check(buffer.length <= 4*1024*1024, 'Ein Anhang darf höchstens 4 MB groß sein.');
+    check(buffer.length <= FILE_MAX_BYTES, 'Ein aufbereiteter Anhang darf höchstens 4 MB groß sein. Bitte Fotos über die Dateiauswahl hochladen.');
     const valid = type === 'application/pdf' ? buffer.subarray(0,5).toString() === '%PDF-' : type === 'image/png' ? buffer.subarray(0,8).toString('hex') === '89504e470d0a1a0a' : type === 'image/jpeg' ? buffer.subarray(0,3).toString('hex') === 'ffd8ff' : buffer.subarray(0,4).toString() === 'RIFF' && buffer.subarray(8,12).toString() === 'WEBP';
-    check(valid, 'Dateiinhalt passt nicht zum Dateityp.'); return {name,type,data:a.data};
+    check(valid, 'Dateiinhalt passt nicht zum Dateityp.'); return {name,type,data:a.data,...fileMetadata(a,type,buffer.length)};
   });
-  check(bytes <= 8*1024*1024, 'Anhänge zusammen maximal 8 MB.');
+  check(bytes <= REQUEST_ATTACHMENT_MAX_BYTES, 'Aufbereitete Anhänge zusammen maximal 8 MB. Bitte weniger Dateien gleichzeitig auswählen.');
+  check(c.attachments.reduce((n,a)=>n+sourceBytes(a),0)<=SOURCE_CASE_MAX_BYTES,'Die Originaldateien dürfen zusammen höchstens 50 MB groß sein.');
   return c;
 }
 export function validateDraft(raw) {
