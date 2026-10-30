@@ -24,14 +24,14 @@
   --condor-error-bg: #fff1f0;
   --condor-info: #005a9c;
   --condor-info-bg: #edf5fc;
-  --condor-font: Arial, Helvetica, sans-serif;
+  --condor-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --condor-text-small: 0.875rem;
   --condor-text-body: 1rem;
   --condor-text-lead: 1.25rem;
   --condor-text-h2: clamp(1.5rem, 1.2rem + 1vw, 2rem);
   --condor-text-h1: clamp(2rem, 1.5rem + 2vw, 3rem);
-  --condor-line-body: 1.5;
-  --condor-line-heading: 1.15;
+  --condor-line-body: 1.55;
+  --condor-line-heading: 1.2;
   --condor-space-1: 0.25rem;
   --condor-space-2: 0.5rem;
   --condor-space-3: 0.75rem;
@@ -47,6 +47,9 @@
   --condor-control-height: 3rem;
   --condor-content-max: 75rem;
   --condor-motion-fast: 150ms;
+  --condor-motion-base: 200ms;
+  --condor-motion-ease: cubic-bezier(.2, .7, .2, 1);
+  --condor-profile-height: 80px;
   --condor-stripe-pattern: repeating-linear-gradient(
     90deg,
     var(--condor-brand-sunshine) 0 12px,

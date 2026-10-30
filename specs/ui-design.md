@@ -14,3 +14,5 @@ Die zwei Apps verwenden `apps/shared/tokens.css`, initial aus dem repositoryweit
 Die internen Status- und Zeitlabels nutzen 10–14 px für die verdichtete operative Darstellung. Kunden-Fließtext bleibt bei 16 px. Beide Apps stapeln sich mobil; Status und Aktionen bleiben sichtbar. Tokenwerte sind Prototyp-Konventionen, keine offizielle Corporate-Design-Spezifikation.
 
 Vorgangsliste und Detailüberschrift zeigen die vorhandene KI-Zusammenfassung des Anliegens, auf höchstens 200 Zeichen an einer Wortgrenze begrenzt. Der ursprüngliche Nachrichtentext bleibt im Bereich „Eingang & Belege“ erhalten.
+
+Finaler Feinschliff: native Systemschrift (SF/Segoe UI/System UI), ruhigere Schriftgewichte und Zeilenabstände, tabellarische Kennzahlen. Rollenwechsel blenden 180 ms ein; Dialoge, Bestätigung und Controls nutzen kurze Übergänge. `prefers-reduced-motion` unterbindet die Bewegung. Die Profilzeile hat eine gemeinsame 80-px-Höhe für korrekte Sticky-Abstände. Die Vorgangsansicht rendert beim Polling nur bei geänderten Daten, damit Auswahl, Fokus und Leseposition stabil bleiben.

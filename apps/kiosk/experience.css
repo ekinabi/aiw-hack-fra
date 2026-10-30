@@ -1,4 +1,5 @@
 :host{display:block;min-width:0}
-.shell{min-height:calc(100dvh - 80px)}
-.sidebar{top:80px;height:calc(100dvh - 80px)}
+.shell{min-height:calc(100dvh - var(--condor-profile-height))}
+.sidebar{top:var(--condor-profile-height);height:calc(100dvh - var(--condor-profile-height))}
+.inbox{top:calc(var(--condor-profile-height) + 16px)}
 @media(max-width:650px){.sidebar{top:auto;height:auto}}

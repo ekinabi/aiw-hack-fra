@@ -25,10 +25,12 @@ async function loadView(role){
     const parsed=new DOMParser().parseFromString(await response.text(),'text/html');
     parsed.querySelectorAll('script').forEach(script=>script.remove());
     const root=host.shadowRoot||host.attachShadow({mode:'open'});
+    host.style.visibility='hidden';
     root.replaceChildren(...parsed.body.childNodes);
     const styles=Promise.all([stylesheet(root,`/${role}/style.css`),stylesheet(root,'/kiosk/experience.css')]);
     const module=await import(`/${role}/app.js`);
     await styles;
+    host.style.visibility='';
     const base=`/${role}/api`;
     const options={request:(path,method,body)=>api(path,method,body,base),url:path=>apiUrl(path,base),isActive:()=>current===role,onCustomer:()=>navigate('customer')};
     const controller=await(role==='customer'?module.mountCustomer:module.mountInternal)(root,options);
@@ -48,12 +50,16 @@ async function route(){
   try{localStorage.setItem('condor-demo-profile',role);}catch{}
   for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.profile===role));
   for(const name of ['customer','internal'])document.querySelector(`#${name}-experience`).hidden=name!==role;
-  status.removeAttribute('data-error');status.textContent='Ansicht wird geladen …';
+  status.removeAttribute('data-error');status.textContent=views.has(role)?'':'Ansicht wird geladen …';
   document.title=role==='customer'?'Ihr Anliegen · Condor':'Case Operations · Condor';
   try{
     const existing=views.has(role),view=await loadView(role);
     if(current!==role)return;
     status.textContent='';
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      view.host.getAnimations().forEach(animation=>animation.cancel());
+      view.host.animate([{opacity:.7},{opacity:1}],{duration:180,easing:'ease-out'});
+    }
     if(existing)await view.controller.activate();
     if(current===role)window.scrollTo({top:scrollPositions.get(role)||0,behavior:'instant'});
   }catch(error){
