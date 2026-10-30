@@ -20,7 +20,9 @@ Ohne API-Key läuft der gekennzeichnete Demo-Modus. Für die Live-KI `.env.examp
 
 Architektur, API, Formate und Grenzen stehen in [specs/care-studio.md](specs/care-studio.md). Oberflächen liegen in `apps/customer/` und `apps/internal/`, gemeinsame Gestaltung und Dateieingabe in `apps/shared/`, Backend und Workflow-Engine in `server/`.
 
-## Auf Vercel bereitstellen
+## Hosting
+
+Die App ist außerdem bereits auf **ChatGPT Sites** verfügbar: [Kunden-App](https://condor-care-ekin-1030.statworx-par-2884.chatgpt.site/) und [Mitarbeiter-App](https://condor-care-ekin-1030.statworx-par-2884.chatgpt.site/internal). Anmeldung mit einem freigegebenen ChatGPT-Konto erforderlich. Architektur, eigener Sites-Quellcode und Grenzen stehen in [specs/sites-deployment.md](specs/sites-deployment.md).
 
 Vercel-Konfiguration und Neon/Postgres-Anbindung sind enthalten. Im Vercel-Projekt die Repository-Wurzel als Root Directory verwenden, Neon verbinden und `DATABASE_URL`, `INTERNAL_USERNAME` sowie `INTERNAL_PASSWORD` setzen. Danach den neuesten Commit deployen. Die Kunden-App liegt unter `/`, die geschützte Mitarbeiter-App unter `/internal/`. Die genaue Einrichtung und Fehlerhilfe stehen in [specs/vercel-deployment.md](specs/vercel-deployment.md).
 
