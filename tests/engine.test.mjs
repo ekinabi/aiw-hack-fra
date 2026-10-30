@@ -47,6 +47,9 @@ test('binary files become multimodal API inputs; email and mailbox access keys a
   const c=sample();c.submissionId='private-mailbox-key';c.correspondence=[{id:c.submissionId,direction:'inbound',text:'Customer reply'}];c.attachments=[{name:'receipt.pdf',type:'application/pdf',data:'JVBERi0='},{name:'photo.png',type:'image/png',data:'abc'}];const content=inputContent(c);
   assert.deepEqual(content.map(x=>x.type),['input_text','input_file','input_image']);assert.ok(!content[0].text.includes(c.email));
   assert.ok(!content[0].text.includes(c.submissionId));assert.ok(content[0].text.includes('Customer reply'));
+  assert.equal(JSON.parse(inputContent({...c,amount:0})[0].text).case.amount,null);
+  assert.equal(JSON.parse(content[0].text).case.amount,c.amount);
+  assert.ok(!('demo' in JSON.parse(content[0].text).case));
 });
 test('API adapter uses Responses schema, handles success, refusal, failure and incomplete results',async()=>{
   let sent;

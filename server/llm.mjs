@@ -43,9 +43,9 @@ export async function structuredResponse({instructions,content,schema,name,apiKe
 }
 
 export function inputContent(c) {
-  const {attachments,email,analysis,review,version,updatedAt,workflow,inputReading,submissionId,correspondence,...facts}=c;
+  const {attachments,email,analysis,review,quality,demo,version,updatedAt,workflow,inputReading,submissionId,correspondence,...facts}=c;
   const messages=(correspondence||[]).map(({direction,at,text,subject,attachmentNames})=>({direction,at,text,subject,attachmentNames}));
-  const content=[{type:'input_text',text:JSON.stringify({case:{...facts,correspondence:messages},attachments:attachments.filter(a=>a.text),solutions})}];
+  const content=[{type:'input_text',text:JSON.stringify({case:{...facts,amount:c.amount||null,correspondence:messages},attachments:attachments.filter(a=>a.text),solutions})}];
   for(const a of attachments.filter(a=>a.data)) {
     if(a.type==='application/pdf') content.push({type:'input_file',filename:a.name,file_data:`data:application/pdf;base64,${a.data}`});
     else content.push({type:'input_image',image_url:`data:${a.type};base64,${a.data}`});
