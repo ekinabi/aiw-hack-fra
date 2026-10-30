@@ -6,7 +6,7 @@ import {randomUUID} from 'node:crypto';
 import {createStore} from './store.mjs';
 import {solutions,KNOWLEDGE_VERSION} from './knowledge.mjs';
 import {HttpError,validateInput,validateDraft} from './validation.mjs';
-import {demoMapping,decide,workflowDecision,templateDraft} from './engine.mjs';
+import {demoMapping,decide,workflowDecision,templateDraft,DECISION_VERSION} from './engine.mjs';
 import {mapWithLLM,draftWithLLM} from './llm.mjs';
 import {intakeInput} from './intake.mjs';
 import {createWorkflow,deliverLocally,activeStates} from './workflow.mjs';
@@ -155,6 +155,7 @@ export function createApp({store:providedStore,hosted=false,databasePath=process
             if(c.workflow&&!['response','request_information'].includes(body.action))throw new HttpError(400,'Bitte den nächsten Schritt auswählen.');
             if(typeof body.reviewer!=='string'||!body.reviewer.trim()||body.reviewer.length>120||body.confirmed!==true||!Number.isFinite(body.minutes)||body.minutes<=0||body.minutes>480||typeof body.notes!=='string'||body.notes.length>3000)throw new HttpError(400,'Name, Prüfbestätigung und Bearbeitungszeit sind erforderlich.');
             const fresh=(c.workflow?workflowDecision:decide)(c,c.analysis.mapping,c.analysis.mode);
+            if(c.workflow&&c.analysis.decision.version!==DECISION_VERSION)c.analysis.decision=fresh;
             if(JSON.stringify(fresh)!==JSON.stringify(c.analysis.decision))throw new HttpError(409,'Regeln wurden geändert. Bitte erneut analysieren.');
             c.review={at:new Date().toISOString(),reviewer:body.reviewer.trim(),minutes:body.minutes,notes:body.notes,route:fresh.route,analysisId:c.analysis.id,edited:JSON.stringify(c.analysis.draft)!==JSON.stringify(c.analysis.originalDraft),draft:structuredClone(c.analysis.draft)};
             if(c.workflow){deliverLocally(c,body.action==='request_information'?'information_request':'response');}

@@ -71,3 +71,15 @@ Beide Listener binden ausschließlich Loopback und prüfen Host/Origin. Das ist 
 - [Condor EU261-Formular](https://www.condor.com/eu/help-contact/contact/complaint-form-eu261.jsp)
 - [Condor GTBC vom 27. März 2026](https://www.condor.com/eu/fileadmin/dam/pdf/AGB/AGB_Englisch_UK_Maerz_2026_II.pdf)
 - Gemeinsame Gestaltung: [ui-design.md](ui-design.md).
+
+## Korrigierte Demo-Automatik
+
+Die Workflow-Engine verwendet `simulation-workflow-2`, unabhängig vom KI-Modus (`live` oder lokale Stichwort-Demo). Kunden müssen keine internen Prüfbestätigungen erfüllen. Live-KI extrahiert Zahlungsnachweise mit Transaktions-ID, Buchung, Leistung, Betrag, Währung und einer nachvollziehbaren Quelle; JSON-Zahlungsnachweise können auch lokal gelesen werden. Diese Angaben werden nicht als verifizierte Ledgerdaten gespeichert.
+
+- `missing`: exakte Kundenangaben automatisch im Demo-Postfach anfordern, `waiting_customer`; eine Antwort setzt denselben Fall fort. Nach drei erfolglosen Rückfragen folgt eine menschliche Klärung.
+- `ready`: zwei unterschiedliche, übereinstimmende Zahlungsnachweise derselben Buchung/Leistung bis 500 EUR erlauben einen simulierten Erstattungsvorschlag. Andere klare Kategorien erhalten eine informative Standardantwort, keine finanzielle Zusage. Danach Qualitätsreview.
+- `specialist`: widersprüchliche, mehrdeutige, verknüpfte oder unbekannte Fälle, frühere Erstattung, Ausnahme oder ungelesene Binärdateien ohne Live-KI. Fehlende Belege allein sind kein Spezialistenfall.
+
+Die echten Freigabeflags der Wissensbasis bleiben unverändert. `decide()` bleibt für den alten Analyse-Endpunkt streng; der aktuelle Workflow nutzt `workflowDecision()`. Es werden ausschließlich Nachrichten im Demo-Postfach erzeugt. Referenzen aus dieser Ausführung sind synthetisch gekennzeichnet. Alte unübernommene `needs_human`-Fälle werden beim Laden der Vorgänge einmalig neu bewertet (höchstens zwei zugleich); manuell übernommene oder bereits geprüfte Fälle bleiben erhalten.
+
+Geprüft: 28 gezielte Engine-/API-/Workflow-Tests, Browserablauf Eingang → Rückfrage → JSON-Belege nachreichen → automatische Antwort sowie echte Live-KI-Auswertung mit `gpt-6.1-terra` für vollständige, unvollständige und komplexe Fälle.

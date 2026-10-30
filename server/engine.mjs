@@ -1,4 +1,5 @@
 import {solutions, KNOWLEDGE_VERSION} from './knowledge.mjs';
+export const DECISION_VERSION='simulation-workflow-2';
 
 export function demoMapping(c) {
   const text = [c.subject,c.message,c.context,...c.attachments.map(a=>a.text||'')].join(' ').toLowerCase();
@@ -9,7 +10,7 @@ export function demoMapping(c) {
   if (!issues.some(i=>i.category==='duplicate_charge') && /sitzplatz|seat/.test(text)) issues.push({category:'seat',description:'Abweichung bei der Sitzplatzreservierung'});
   if (!issues.length) issues.push({category:'other',description:'Anliegen benötigt fachliche Einordnung'});
   const solution=solutions.find(s=>s.category===issues[0].category);
-  return {summary:c.subject,issues,solutionId:solution?.id||null,evidenceGaps:[],conflicts:[],uncertain:issues.some(i=>i.category==='other'),rationale:'Lokale Stichwort-Zuordnung für die Demo. Keine LLM-Auswertung und keine vollständige semantische Prüfung.', extractedFacts:[]};
+  return {summary:c.subject,issues,solutionId:solution?.id||null,evidenceGaps:[],conflicts:[],uncertain:issues.some(i=>i.category==='other'),rationale:'Lokale Stichwort-Zuordnung für die Demo. Keine LLM-Auswertung und keine vollständige semantische Prüfung.', extractedFacts:[],paymentEvidence:c.inputReading?.paymentEvidence||[]};
 }
 
 export function decide(c, mapping, mode, catalog=solutions) {
@@ -49,16 +50,44 @@ export function decide(c, mapping, mode, catalog=solutions) {
 }
 
 export function workflowDecision(c,mapping,mode){
-  const decision=decide(c,mapping,mode);
-  if(mapping.issues.length===1&&!mapping.uncertain&&!mapping.conflicts.length&&!c.conflict&&!c.linked&&!c.exception&&mapping.evidenceGaps.length){decision.route='missing';decision.amount=null;}
-  return decision;
+  // Simulation policies govern the prototype inbox, independently of the LLM mode.
+  // They never authorize an external payment or mark source facts as verified.
+  const solution=solutions.find(s=>s.id===mapping.solutionId)||(mapping.solutionId===null&&mapping.issues.length===1&&!mapping.uncertain?solutions.find(s=>s.category===mapping.issues[0].category):undefined),reasons=[],checks=[];
+  const missing=solution?.category==='duplicate_charge'?[]:mapping.evidenceGaps.filter(g=>!/intern|manuell.*prüf|richtlinie|policy|ledger|freigabe/i.test(g));
+  const check=(label,ok)=>{checks.push({label,ok:!!ok});return ok;};
+  if(!check('Ein eindeutig zugeordnetes Anliegen',mapping.issues.length===1&&!mapping.uncertain))reasons.push('Mehrere oder unklare Anliegen gemeinsam fachlich prüfen.');
+  if(!check('Passende Demo-Regel vorhanden',solution&&solution.category===mapping.issues[0]?.category))reasons.push('Keine passende Demo-Regel vorhanden.');
+  if(c.linked||c.exception||c.conflict||mapping.conflicts.length)reasons.push(...mapping.conflicts,...[c.linked?'Verknüpfter Fall.':'',c.exception?'Richtlinienausnahme.':'',c.conflict?'Widersprüchliche Falldaten.':''].filter(Boolean));
+  if(mode==='demo'&&c.attachments.some(a=>a.data))reasons.push('PDFs und Bilder wurden ohne Live-KI nicht gelesen.');
+  if(c.priorRefund)reasons.push('Eine frühere Erstattung muss fachlich abgeglichen werden.');
+  if(!check('Buchungsreferenz vorhanden',!!c.booking))missing.push('Ihre Buchungsnummer oder Buchungsbestätigung');
+  let amount=null,currency=c.currency;
+  if(solution?.category==='duplicate_charge'){
+    const allowedSources=new Set(['Kundennachricht',...c.attachments.map(a=>a.name)]);
+    const evidence=c.demo?c.payments.filter(p=>p.settled):mapping.paymentEvidence||[];
+    if(!c.demo&&evidence.some(p=>!allowedSources.has(p.source)))reasons.push('Die Quellen der Zahlungsangaben sind nicht nachvollziehbar.');
+    if(!check('Zwei unterschiedliche Zahlungsvorgänge belegt',evidence.length===2)){
+      if(evidence.length>2)reasons.push('Mehr als zwei Zahlungen erfordern eine Abstimmung.');
+      else missing.push('Belege für beide Belastungen mit unterschiedlichen Transaktionsnummern, Buchung, Leistung, Betrag und Währung');
+    }
+    if(evidence.length===2){
+      const [a,b]=evidence;
+      const match=a.id&&a.id!==b.id&&a.booking===c.booking&&b.booking===c.booking&&a.service===b.service&&a.amount===b.amount&&a.amount>0&&a.currency===b.currency;
+      if(!check('Buchung, Leistung und Beträge stimmen überein',match))reasons.push('Die Zahlungsangaben belegen keine eindeutige doppelte Belastung.');
+      if(match){amount=a.amount;currency=a.currency;if(a.currency!=='EUR'||a.amount>500)reasons.push('Außerhalb der Demo-Regel: höchstens 500 EUR.');}
+    }
+  }
+  if(missing.length&&(c.workflow?.informationRequests||0)>=3)reasons.push('Nach drei Rückfragen fehlen weiterhin notwendige Angaben. Bitte den Fall persönlich klären.');
+  const route=reasons.length?'specialist':missing.length?'missing':'ready';
+  return {version:DECISION_VERSION,execution:'simulation',action:route==='missing'?'request_information':solution?.category==='duplicate_charge'?'refund_proposal':'acknowledge',route,reasons:[...new Set(reasons)],missing:[...new Set(missing)],checks,solutionId:solution?.id||null,sourceIds:solution?[solution.id]:[],knowledgeVersion:KNOWLEDGE_VERSION,amount:route==='ready'?amount:null,currency,requiresReview:route==='specialist'};
 }
 
 export function templateDraft(c,d) {
   const english=c.language==='en';
-  const amount=new Intl.NumberFormat(english?'en-GB':'de-DE',{style:'currency',currency:c.currency}).format(c.amount);
+  const amount=new Intl.NumberFormat(english?'en-GB':'de-DE',{style:'currency',currency:d.currency}).format(d.amount??c.amount);
   let paragraph;
-  if(d.route==='ready') paragraph=english?`Our review indicates a duplicate charge of ${amount}. We propose refunding one charge, subject to final approval and payment processing. No refund has been issued at this stage.`:`Unsere Prüfung deutet auf eine doppelte Belastung von ${amount} hin. Wir schlagen vor, eine der beiden Zahlungen zu erstatten. Dies steht noch unter dem Vorbehalt der abschließenden Freigabe und Zahlungsabwicklung. Eine Erstattung ist bisher nicht erfolgt.`;
+  if(d.route==='ready'&&d.action==='acknowledge')paragraph=english?'We have recorded your information and supporting documents. This response confirms receipt of your request; it does not confirm any refund or compensation.':'Wir haben Ihre Angaben und Unterlagen zu Ihrem Anliegen erfasst. Diese Antwort bestätigt den Eingang; sie enthält noch keine Zusage einer Erstattung oder Entschädigung.';
+  else if(d.route==='ready') paragraph=english?`Our review indicates a duplicate charge of ${amount}. We propose refunding one charge, subject to final approval and payment processing. No refund has been issued at this stage.`:`Unsere Prüfung deutet auf eine doppelte Belastung von ${amount} hin. Wir schlagen vor, eine der beiden Zahlungen zu erstatten. Dies steht noch unter dem Vorbehalt der abschließenden Freigabe und Zahlungsabwicklung. Eine Erstattung ist bisher nicht erfolgt.`;
   else if(d.route==='missing') paragraph=english?'To assess your request, we still need additional booking or payment evidence. Please send the available booking confirmation and both payment receipts. We will review them before deciding on your request.':'Damit wir Ihr Anliegen abschließend prüfen können, benötigen wir noch ergänzende Buchungs- oder Zahlungsnachweise. Bitte senden Sie uns die verfügbaren Buchungsunterlagen und beide Zahlungsbelege. Anschließend prüfen wir Ihr Anliegen erneut.';
   else paragraph=english?'Your request requires a detailed review by our specialist team. We will keep all of your concerns together for this review. We cannot confirm a refund or compensation at this stage.':'Ihr Anliegen erfordert eine vertiefte fachliche Prüfung. Dabei berücksichtigen wir alle von Ihnen geschilderten Punkte gemeinsam. Eine Erstattung oder Entschädigung können wir Ihnen zu diesem Zeitpunkt noch nicht bestätigen.';
   return {subject:english?`Your request${c.booking?' · '+c.booking:''}`:`Ihr Anliegen${c.booking?' · '+c.booking:''}`,body:english?`Hello ${c.name},\n\nThank you for contacting us about “${c.subject}”. We are sorry for the inconvenience.\n\n${paragraph}\n\nKind regards,\nCondor Customer Care`:`Guten Tag ${c.name},\n\nvielen Dank für Ihre Nachricht zu „${c.subject}“. Es tut uns leid, dass Ihnen Unannehmlichkeiten entstanden sind.\n\n${paragraph}\n\nFreundliche Grüße\nIhr Condor Customer Care Team`};

@@ -55,7 +55,7 @@ test('customer intake is isolated, idempotent; reply resumes the same case; huma
   let c=await settle(id);assert.equal(c.workflow.status,'waiting_customer');
   const inbox=(await request(true,'/customer/status',{id,submissionId})).data;
   assert.equal(inbox.status,'reply_needed');assert.ok(!('analysis' in inbox));assert.ok(!('workflow' in inbox));
-  const reply={id,submissionId,replyId:randomUUID(),message:'Meine Buchungsnummer: DEMO12',attachments:[]};
+  const reply={id,submissionId,replyId:randomUUID(),message:'Meine Buchungsnummer ist DEMO12. Außerdem hatte mein Flug sechs Stunden Verspätung.',attachments:[]};
   assert.equal((await request(true,'/customer/reply',reply)).status,202);
   assert.equal((await request(true,'/customer/reply',reply)).status,200);
   c=await settle(id);assert.equal(c.booking,'DEMO12');assert.equal(c.workflow.status,'needs_human');

@@ -33,3 +33,5 @@ Der Produktionsbuild ist erfolgreich. Kundeneingang und Kundenantwort wurden in 
 Die gemeinsame Oberfläche wurde bei 1440 px und 375 px geprüft: Rollenwechsel, gemerkte Rolle bei erneutem Öffnen, Tastaturfokus, Kundeneingabe und Erhalt ungespeicherter Mitarbeiterentwürfe. Der zusätzliche Kiosk-Smoke-Test prüft beide Ansichtsvorlagen und die getrennten API-Namensräume auf einem lokalen Listener.
 
 Die Fotogrenzen wurden mit einer synthetischen 12-Megapixel-JPEG-Datei (6,4 MB), einer gültigen 20-MB-Datei und der Ablehnung von 20 MB + 1 Byte im Browser geprüft. Zwei große Fotos wurden zusammen gespeichert und im Mitarbeiterbereich wieder geladen. Die 50-MB-Grenze zählt Nachreichungen mit; abgewiesene Nachreichungen verändern die bestehenden Anhänge nicht.
+
+Die Engine nutzt seit der Reparatur `simulation-workflow-2`; die Regeln und der geprüfte Rückfrage-/Antwortablauf stehen in `care-studio.md`. Die Demo-Ausführung funktioniert auch mit Live-KI. Es wurden keine echten Condor-Zahlungsrichtlinien freigegeben.

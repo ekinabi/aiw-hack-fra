@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {HttpError} from './validation.mjs';
-import {demoMapping,workflowDecision,templateDraft} from './engine.mjs';
+import {demoMapping,workflowDecision,templateDraft,DECISION_VERSION} from './engine.mjs';
 import {readInputs} from './intake.mjs';
 
 export const stages=[['received','Eingang'],['reading','Input lesen'],['matching','Referenzen abgleichen'],['checking','Regeln prüfen'],['drafting','Antwort erstellen']];
@@ -10,15 +10,13 @@ const now=()=>new Date().toISOString();
 export function deliverLocally(c,kind){
   c.correspondence=[...(c.correspondence||[]),{id:randomUUID(),direction:'outbound',kind,at:now(),subject:c.analysis.draft.subject,text:c.analysis.draft.body,transport:'demo_inbox',sourceIds:c.analysis.decision.sourceIds}];
   c.workflow.status=kind==='information_request'?'waiting_customer':'quality_review';
+  if(kind==='information_request')c.workflow.informationRequests=(c.workflow.informationRequests||0)+1;
   c.workflow.detail=kind==='information_request'?'Nachforderung im Demo-Postfach zugestellt. Warten auf Kundenantwort.':'Antwort im Demo-Postfach zugestellt. Qualitätsreview steht aus.';
   c.workflow.finishedAt=now();
 }
 
-function informationRequest(c,mapping){
-  const needs=[...mapping.evidenceGaps];
-  if(!c.booking)needs.push('Ihre Buchungsnummer oder Buchungsbestätigung');
-  // Demo-only examples have structured, manually verified payment evidence.
-  if(c.demo&&c.payments.length<2)needs.push('den fehlenden zweiten Zahlungsbeleg zur doppelten Belastung');
+function informationRequest(c,decision){
+  const needs=[...decision.missing];
   if(!needs.length)return null;
   const english=c.language==='en';
   return {subject:english?'Additional information for your request':'Rückfrage zu Ihrem Anliegen',body:english?`Hello,\n\nThank you for your message. To continue reviewing your request, please provide:\n\n${needs.map(n=>'• '+n).join('\n')}\n\nYou can add your reply and supporting documents to this case.\n\nKind regards,\nCondor Customer Care`:`Guten Tag,\n\nvielen Dank für Ihre Nachricht. Damit wir Ihr Anliegen weiter prüfen können, benötigen wir noch:\n\n${needs.map(n=>'• '+n).join('\n')}\n\nSie können Ihre Antwort und die Unterlagen direkt zu diesem Anliegen ergänzen.\n\nFreundliche Grüße\nIhr Condor Customer Care Team`};
@@ -48,21 +46,22 @@ export function createWorkflow({store,busy,apiKey,model,mapper,drafter,parallel=
       // A model may report gaps; parsing failures are always retained by the server.
       mapping.conflicts=[...mapping.conflicts,...c.inputReading.issues];
       c=await store.get(id);const found=mapping.caseFacts;
-      if(found){if(!c.booking&&found.booking)c.booking=found.booking;if(!c.flight&&found.flight)c.flight=found.flight;if(!c.amount&&found.requestedAmount!==null)c.amount=found.requestedAmount;if(found.currency)c.currency=found.currency;await persist(c);}
+      if(found){if(c.booking&&found.booking&&c.booking.toUpperCase()!==found.booking.toUpperCase())mapping.conflicts.push('Die extrahierte Buchung widerspricht der vorhandenen Referenz.');if(!c.booking&&found.booking)c.booking=found.booking.toUpperCase();if(!c.flight&&found.flight)c.flight=found.flight;if(!c.amount&&found.requestedAmount!==null)c.amount=found.requestedAmount;if(found.currency)c.currency=found.currency;await persist(c);}
       await transition(id,'checking','Vollständigen Fall, Nachweise und anwendbare Regeln prüfen.');
       c=await store.get(id);const decision=workflowDecision(c,mapping,mode);
       await transition(id,'drafting','Ein Antwortentwurf wird aus der Entscheidung erstellt.');
-      const requested=decision.route==='missing'?informationRequest(c,mapping):null;
-      const draft=mode==='live'?await drafter(c,mapping,decision,{apiKey,model}):(requested||templateDraft(c,decision));
+      const requested=decision.route==='missing'?informationRequest(c,decision):null;
+      // Requests use exact server-derived gaps; model prose cannot change the next action.
+      const draft=requested||(mode==='live'?await drafter(c,mapping,decision,{apiKey,model}):templateDraft(c,decision));
       c=await store.get(id);
       const at=now();for(const s of c.workflow.steps)if(s.status==='active'){s.status='done';s.finishedAt=at;}
-      const requiresHuman=decision.route!=='ready';
+      const requiresHuman=decision.route==='specialist';
       c.analysis={id:randomUUID(),at,mode,model:mode==='live'?model:null,mapping,decision,draft,originalDraft:structuredClone(draft),elapsedMs:Date.now()-started,referenceIds:usedReferences.filter(r=>r.category===mapping.issues[0]?.category).map(r=>r.id)};
       c.workflow.status=requiresHuman?'needs_human':'completed';
       c.workflow.detail=requiresHuman?'Automatik pausiert. Ein Mensch muss die offenen Punkte klären.':'Antwortentwurf automatisch vorbereitet. Kein Versand und keine Zahlung ausgeführt.';
       c.workflow.reasons=requiresHuman?[...decision.reasons,...decision.missing]:[];
       c.workflow.finishedAt=at;c.workflow.owner=null;c.review=null;c.quality=null;
-      if(!requiresHuman||(mode==='demo'&&requested))deliverLocally(c,requested?'information_request':'response');
+      if(!requiresHuman)deliverLocally(c,requested?'information_request':'response');
       await persist(c);
       await store.event(id,'workflow_finished',{state:c.workflow.status,mode,decision,mapping,draft,elapsedMs:c.analysis.elapsedMs});
     }catch(error){
@@ -83,13 +82,23 @@ export function createWorkflow({store,busy,apiKey,model,mapper,drafter,parallel=
     if(mode==='live'&&!apiKey)throw new HttpError(503,'Die Live-KI benötigt einen API-Key.');
     const c=await store.get(id);
     if(!restart&&activeStates.includes(c.workflow?.status)&&Date.parse(c.workflow.leaseUntil)>Date.now())throw new HttpError(409,'Dieser Fall wird bereits verarbeitet.');
-    c.workflow={status:'queued',mode,leaseUntil:new Date(Date.now()+330000).toISOString(),owner:null,detail:'Eingegangen. Die Verarbeitung startet automatisch.',reasons:[],startedAt:now(),steps:stages.map(([key,label])=>({key,label,status:key==='received'?'done':'pending',...(key==='received'?{finishedAt:now()}: {})}))};
+    c.workflow={status:'queued',mode,informationRequests:c.workflow?.informationRequests||0,leaseUntil:new Date(Date.now()+330000).toISOString(),owner:null,detail:'Eingegangen. Die Verarbeitung startet automatisch.',reasons:[],startedAt:now(),steps:stages.map(([key,label])=>({key,label,status:key==='received'?'done':'pending',...(key==='received'?{finishedAt:now()}: {})}))};
     c.analysis=null;c.review=null;await persist(c);await store.event(id,'workflow_queued',{mode});
     busy.add(id);if(parallel){const task=process(id).catch(()=>{}).finally(()=>tasks.delete(task));tasks.add(task);}else{queue.push(id);setImmediate(drain);}return c;
   }
   async function resume(){
     // Durable checkpoints survive restarts; only the local inbox is used for delivery.
+    let refreshed=0;
     for(const summary of await store.list()){
+      if(summary.workflow?.status==='needs_human'&&!busy.has(summary.id)){
+        const c=await store.get(summary.id);
+        if(c.analysis?.decision.version!==DECISION_VERSION&&!c.review&&!c.workflow.owner){
+          if(refreshed>=2)continue;
+          refreshed++;
+          try{await enqueue(c.id,{mode:c.demo?'demo':apiKey?'live':'demo'});}catch(error){if(error.status!==409)throw error;}
+          continue;
+        }
+      }
       if(summary.workflow&&(!activeStates.includes(summary.workflow.status)||busy.has(summary.id)||(parallel&&Date.parse(summary.workflow.leaseUntil)>Date.now())))continue;
       try{
       const c=await store.get(summary.id);

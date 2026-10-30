@@ -1,11 +1,25 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {seedCases} from '../server/knowledge.mjs';
-import {demoMapping,decide,templateDraft} from '../server/engine.mjs';
+import {demoMapping,decide,templateDraft,workflowDecision} from '../server/engine.mjs';
 import {validateInput} from '../server/validation.mjs';
 import {validateMapping,structuredResponse,inputContent} from '../server/llm.mjs';
 const sample=()=>structuredClone(seedCases[0]);
 const assess=(c,mode='demo')=>decide(c,demoMapping(c),mode);
+
+test('simulation automation is independent of LLM mode and cannot approve a real payment',()=>{
+  const c=sample();c.demo=false;c.scopeConfirmed=c.bookingVerified=c.refundChecked=false;
+  const mapping={...demoMapping(c),paymentEvidence:c.payments.map(({settled,...p})=>({...p,source:'Kundennachricht'}))};c.payments=[];
+  const result=workflowDecision(c,mapping,'live');assert.equal(result.route,'ready');assert.equal(result.execution,'simulation');assert.equal(result.amount,45);assert.equal(result.requiresReview,false);
+  assert.equal(decide(c,mapping,'live').route,'specialist');
+  assert.equal(workflowDecision(c,{...mapping,paymentEvidence:[]},'live').route,'missing');
+  assert.equal(workflowDecision(c,{...mapping,solutionId:null,paymentEvidence:[],evidenceGaps:['Zahlungsbeleg fehlt.']},'live').route,'missing');
+  for(const change of [{id:mapping.paymentEvidence[0].id},{booking:'OTHER'},{amount:99},{source:'invented.pdf'}]){
+    const altered=structuredClone(mapping);Object.assign(altered.paymentEvidence[1],change);assert.equal(workflowDecision(c,altered,'live').route,'specialist');
+  }
+  assert.equal(workflowDecision(c,{...mapping,conflicts:['Frühere Erstattung vorhanden.'],evidenceGaps:['Beleg fehlt.']},'live').route,'specialist');
+  assert.equal(workflowDecision({...c,workflow:{informationRequests:3}},{...mapping,paymentEvidence:[]},'live').route,'specialist');
+});
 
 test('optimized phone photos retain original-size limits and reject invalid size metadata',()=>{
   const photo={name:'phone.jpg',type:'image/jpeg',data:Buffer.from([255,216,255,0]).toString('base64'),sourceBytes:20*1024*1024,optimized:true};

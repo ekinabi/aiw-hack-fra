@@ -1,4 +1,4 @@
-export const KNOWLEDGE_VERSION = '2026-10-30.1';
+export const KNOWLEDGE_VERSION = '2026-10-30.2';
 export const solutions = [
   {
     id: 'SOL-001', title: 'Doppelte Zusatzleistung', category: 'duplicate_charge',
