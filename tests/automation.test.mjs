@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import {createApp} from '../server/index.mjs';
 import {intakeInput} from '../server/intake.mjs';
 import {demoMapping,DECISION_VERSION} from '../server/engine.mjs';
+import {HttpError} from '../server/validation.mjs';
+
+test('a plain damaged-bag pitch case needs no booking or manual step, including a labelled API fallback',async()=>{
+  for(const unavailable of [false,true]){
+    const app=createApp({databasePath:':memory:',apiKey:'test',mapper:async c=>{if(unavailable)throw new HttpError(502,'API unavailable');return {...demoMapping(c),evidenceGaps:['PIR und Buchung fehlen.']};},drafter:async()=>{throw new Error('The standard damage acknowledgement must not need a second model call');}});
+    try{
+      const c=app.store.create(intakeInput({email:'pitch@example.com',message:'My bag is damaged.',attachments:[]}));
+      await app.workflow.enqueue(c.id,{mode:'live'});await app.workflow.idle();const result=app.store.get(c.id);
+      assert.equal(result.workflow.status,'quality_review');assert.equal(result.analysis.decision.action,'damaged_bag_acknowledgement');assert.equal(result.analysis.decision.amount,null);assert.match(result.analysis.draft.body,/Gepäck beschädigt/);assert.equal(result.correspondence.at(-1).transport,'demo_inbox');
+      assert.equal(result.analysis.mode,unavailable?'demo':'live');
+    }finally{await app.workflow.stop();app.store.close();}
+  }
+});
 
 test('live intake requests missing evidence automatically, then processes the reply without manual flags',async()=>{
   let drafts=0;

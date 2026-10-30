@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {HttpError} from './validation.mjs';
-import {demoMapping,workflowDecision,templateDraft,DECISION_VERSION} from './engine.mjs';
+import {demoMapping,workflowDecision,templateDraft,DECISION_VERSION,isSimpleBagDamage} from './engine.mjs';
 import {readInputs} from './intake.mjs';
 
 export const stages=[['received','Eingang'],['reading','Input lesen'],['matching','Referenzen abgleichen'],['checking','Regeln prüfen'],['drafting','Antwort erstellen']];
@@ -41,7 +41,13 @@ export function createWorkflow({store,busy,apiKey,model,mapper,drafter,parallel=
       c=await store.get(id);c.inputReading=readInputs(c,mode);if(!c.booking&&c.inputReading.candidates.booking)c.booking=c.inputReading.candidates.booking;await persist(c);
       await transition(id,'matching',mode==='live'?'Modell liest Belege und gleicht vorhandene Lösungen ab.':'Lokale Demo-Zuordnung wird ausgeführt.');
       c=await store.get(id);c.approvedReferences=await store.references();const usedReferences=c.approvedReferences;
-      const mapping=mode==='live'?await mapper(c,{apiKey,model}):demoMapping(c);
+      let mapping;
+      try{mapping=mode==='live'?await mapper(c,{apiKey,model}):demoMapping(c);}
+      catch(error){
+        if(!isSimpleBagDamage(c)||error.status!==502)throw error;
+        mapping={...demoMapping(c),automationFallback:true,rationale:'Regelbasierte Eingangsbestätigung einer eindeutigen Gepäckschadensmeldung; Live-KI war nicht verfügbar. Keine Schadensbewertung.'};
+        await store.event(id,'classification_fallback',{reason:error.message});
+      }
       mapping.extractedFacts=[...c.inputReading.facts,...mapping.extractedFacts];
       // A model may report gaps; parsing failures are always retained by the server.
       mapping.conflicts=[...mapping.conflicts,...c.inputReading.issues];
@@ -52,11 +58,13 @@ export function createWorkflow({store,busy,apiKey,model,mapper,drafter,parallel=
       await transition(id,'drafting','Ein Antwortentwurf wird aus der Entscheidung erstellt.');
       const requested=decision.route==='missing'?informationRequest(c,decision):null;
       // Requests use exact server-derived gaps; model prose cannot change the next action.
-      const draft=requested||(mode==='live'?await drafter(c,mapping,decision,{apiKey,model}):templateDraft(c,decision));
+      const draft=requested||(decision.action==='damaged_bag_acknowledgement'?templateDraft(c,decision):mode==='live'?await drafter(c,mapping,decision,{apiKey,model}):templateDraft(c,decision));
       c=await store.get(id);
       const at=now();for(const s of c.workflow.steps)if(s.status==='active'){s.status='done';s.finishedAt=at;}
       const requiresHuman=decision.route==='specialist';
-      c.analysis={id:randomUUID(),at,mode,model:mode==='live'?model:null,mapping,decision,draft,originalDraft:structuredClone(draft),elapsedMs:Date.now()-started,referenceIds:usedReferences.filter(r=>r.category===mapping.issues[0]?.category).map(r=>r.id)};
+      const actualMode=mapping.automationFallback?'demo':mode;
+      if(mapping.automationFallback)c.workflow.mode='demo';
+      c.analysis={id:randomUUID(),at,mode:actualMode,model:actualMode==='live'?model:null,mapping,decision,draft,originalDraft:structuredClone(draft),elapsedMs:Date.now()-started,referenceIds:usedReferences.filter(r=>r.category===mapping.issues[0]?.category).map(r=>r.id)};
       c.workflow.status=requiresHuman?'needs_human':'completed';
       c.workflow.detail=requiresHuman?'Automatik pausiert. Ein Mensch muss die offenen Punkte klären.':'Antwortentwurf automatisch vorbereitet. Kein Versand und keine Zahlung ausgeführt.';
       c.workflow.reasons=requiresHuman?[...decision.reasons,...decision.missing]:[];
@@ -92,7 +100,8 @@ export function createWorkflow({store,busy,apiKey,model,mapper,drafter,parallel=
     for(const summary of await store.list()){
       if(summary.workflow?.status==='needs_human'&&!busy.has(summary.id)){
         const c=await store.get(summary.id);
-        if(c.analysis?.decision.version!==DECISION_VERSION&&!c.review&&!c.workflow.owner){
+        const oldVersion=c.analysis?.decision.version;
+        if((!oldVersion||(oldVersion!==DECISION_VERSION&&isSimpleBagDamage(c)))&&!c.review&&!c.workflow.owner){
           if(refreshed>=2)continue;
           refreshed++;
           try{await enqueue(c.id,{mode:c.demo?'demo':apiKey?'live':'demo'});}catch(error){if(error.status!==409)throw error;}
