@@ -1,0 +1,4 @@
+interface:
+  display_name: "Condor UI Design"
+  short_description: "Consistent Condor web UI for customers and staff"
+  default_prompt: "Use $condor-ui-design to implement this frontend with consistent Condor styling and shared components."

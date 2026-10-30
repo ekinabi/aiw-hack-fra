@@ -25,7 +25,11 @@ Diese Regeln gelten für das gesamte Repository und alle daran arbeitenden Codex
 - Für reine Dokumentationsänderungen reichen Inhaltsprüfung und `git diff --check`.
 - Kritische Logik, Zugriffsrechte und mögliche Datenverluste gezielt prüfen. Keine bekannten Defekte oder Geheimnisse einchecken.
 
-## Projektaufteilung
+## Gemeinsamer UI-Design-Skill
+
+Für Condor-Webfrontends den repositoryweiten Skill [condor-ui-design](.agents/skills/condor-ui-design/SKILL.md) verwenden: bei Layout, Styling, Komponenten und visueller Überarbeitung im Kunden- oder Mitarbeiterbereich. Expliziter Aufruf: `$condor-ui-design`. Für reine Backend-Aufgaben ist der Skill nicht erforderlich. Gemeinsame Tokens und Komponenten wiederverwenden; die Quellen und bewusst gewählten Prototyp-Konventionen stehen im Skill.
+
+## Projektbereiche
 
 - `apps/customer/`: User-Facing-Bereich für Kunden mit zugehörigen Oberflächen und Anwendungsfunktionen.
 - `apps/internal/`: Bereich für interne Mitarbeiter mit internen Oberflächen und Arbeitsabläufen.

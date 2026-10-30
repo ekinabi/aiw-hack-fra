@@ -32,6 +32,14 @@ git push origin main
 - [apps/internal/](apps/internal/): Bereich für interne Mitarbeiter.
 - [specs/](specs/): Anforderungen, Dokumente, Design und Implementierungs-Guidelines.
 
+## Gemeinsamer Condor-UI-Skill
+
+Der Skill [condor-ui-design](.agents/skills/condor-ui-design/SKILL.md) ist im Repository unter `.agents/skills/` versioniert und wird mit `git pull` an alle Developer verteilt. Codex kann ihn im Repository automatisch auswählen; explizit lässt er sich mit `$condor-ui-design` aufrufen. Falls er nach dem Pull nicht erscheint, Codex neu starten. Eine globale Installation ist nicht nötig.
+
+Beispiel: `Use $condor-ui-design to build the customer booking overview.`
+
+Enthalten sind gemeinsame CSS-Tokens, Vorgaben für Kunden- und Mitarbeiteroberflächen sowie dokumentierte Condor-Quellen. Die Tokenwerte sind Prototyp-Konventionen und keine offizielle Corporate-Design-Spezifikation.
+
 ## Konfiguration
 
 - Geheimnisse und lokale Zugangsdaten gehören in eine nicht versionierte `.env`-Datei.
