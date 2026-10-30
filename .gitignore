@@ -26,3 +26,9 @@ __pycache__/
 Thumbs.db
 *.log
 *.tmp
+
+# Care Studio runtime data and local previews
+.data/
+tmp/
+# Earlier, independently versioned static prototype
+claims-workbench/

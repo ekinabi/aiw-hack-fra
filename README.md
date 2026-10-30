@@ -4,7 +4,19 @@ Projekt-Repository: https://github.com/ekinabi/aiw-hack-fra
 
 ## Status
 
-Die Git-Projektbasis ist eingerichtet. Anwendung, Technologie-Stack und Deployment werden mit der fachlichen Projektidee festgelegt.
+Die Git-Projektbasis und ein lauffähiger interner Customer-Care-Prototyp sind eingerichtet. **Condor Care Studio** verarbeitet Beschwerden und Belege, ordnet sie vorhandenen Lösungen zu und erstellt prüfbare Antwort-E-Mails. Node.js-Backend, SQLite und eine optionale OpenAI-Anbindung laufen lokal; ein Hosting ist noch nicht eingerichtet.
+
+## Care Studio starten
+
+Voraussetzung: Node.js 22.13 oder neuer (empfohlen: Node 24). Keine zusätzlichen Pakete erforderlich.
+
+```sh
+npm start
+```
+
+Die App ist unter http://127.0.0.1:4180 erreichbar. Ohne API-Key läuft der klar gekennzeichnete Demo-Modus. Für die Live-KI `.env.example` nach `.env` kopieren, `OPENAI_API_KEY` setzen und den Server neu starten. Die mitgelieferten Lösungen sind noch keine intern freigegebenen Condor-Policies.
+
+Architektur, API, Eingabeformate, Grenzen und Tests stehen in [specs/care-studio.md](specs/care-studio.md). Der Prototyp gehört zum [internen Mitarbeiterbereich](apps/internal/README.md); seine Implementierung liegt derzeit unter `public/`, `server/` und `tests/` im Repository-Root. Das bestehende Layout wird beim ersten gemeinsamen Import beibehalten.
 
 ## Lokal arbeiten
 
@@ -43,6 +55,6 @@ Enthalten sind gemeinsame CSS-Tokens, Vorgaben für Kunden- und Mitarbeiteroberf
 ## Konfiguration
 
 - Geheimnisse und lokale Zugangsdaten gehören in eine nicht versionierte `.env`-Datei.
-- Benötigte Variablen werden später ohne echte Zugangsdaten in `.env.example` dokumentiert.
+- Benötigte Variablen sind ohne echte Zugangsdaten in `.env.example` dokumentiert.
 - `.editorconfig` definiert UTF-8, LF-Zeilenenden und zwei Leerzeichen für die Einrückung.
 - GitHub verwaltet den Quellcode. Ein Hosting der Anwendung ist noch nicht eingerichtet.

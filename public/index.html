@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123c35"><title>Condor · Care Studio</title><meta name="description" content="Vom Kundenanliegen zum geprüften Antwortentwurf. Condor Customer Care Hackathon."><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"></head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#workbench"><span class="brand-mark">◒</span>condor<span>▪</span></a>
+      <div class="workspace-name">CARE STUDIO <span>LAB</span></div>
+      <nav aria-label="Hauptnavigation">
+        <a href="#workbench" data-nav="workbench"><span>▤</span> Fall bearbeiten <i>01</i></a>
+        <a href="#cases" data-nav="cases"><span>▦</span> Fallübersicht <i id="case-count">3</i></a>
+        <a href="#knowledge" data-nav="knowledge"><span>▧</span> Wissensbasis <i>04</i></a>
+        <a href="#history" data-nav="history"><span>↺</span> Review-Verlauf</a>
+      </nav>
+      <div class="sidebar-caption">ZULETZT GEÖFFNET</div><div id="recent-cases"></div>
+      <div class="sidebar-bottom"><div class="orbit">✳</div><strong>Expertise wird<br>zu guter Antwort.</strong><p>Ein klarer nächster Schritt.<br>Für jeden einzelnen Fall.</p><span class="pilot-label"><b></b> Human review · Pilot</span></div>
+      <div class="profile"><span class="avatar">CC</span><div><strong>Customer Care</strong><small>Frankfurt · Hackathon</small></div></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar"><div>Customer Care <span>/</span> <strong id="breadcrumb">Fall bearbeiten</strong></div><div class="topbar-meta"><span class="connection"><i></i><span id="connection-label">Verbinde …</span></span><span class="topbar-separator"></span><span class="avatar compact">AF</span></div></header>
+      <main id="main"><div class="loading">Care Studio wird geladen …</div></main>
+      <footer><span>Condor Care Studio <b>·</b> AI Week 2026</span><span>Entwürfe mit menschlicher Freigabe</span></footer>
+    </div>
+  </div>
+  <dialog id="review-dialog" aria-labelledby="review-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
