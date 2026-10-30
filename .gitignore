@@ -32,3 +32,6 @@ Thumbs.db
 tmp/
 # Earlier, independently versioned static prototype
 claims-workbench/
+
+# Vercel local project metadata
+.vercel/

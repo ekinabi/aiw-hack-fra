@@ -26,4 +26,4 @@ async function refreshReceipt(){
 }
 setInterval(refreshReceipt,2000);
 try{const saved=JSON.parse(sessionStorage.getItem('condor-receipt'));if(saved?.id&&saved?.submissionId)showReceipt(saved);}catch{}
-try{const status=await api('/health');if(status.mode==='live')$('#mode-note').textContent='Ihre Angaben und Unterlagen werden zur Bearbeitung KI-gestützt durch OpenAI ausgewertet.';}catch{error('Der Dienst ist gerade nicht erreichbar. Bitte versuchen Sie es später erneut.');}
+try{const status=await api('/health');if(status.mode==='live')$('#mode-note').textContent='Ihre Angaben und Unterlagen werden zur Bearbeitung KI-gestützt durch OpenAI ausgewertet.';}catch(e){error(e.message);}

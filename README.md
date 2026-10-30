@@ -8,7 +8,7 @@ Projekt-Repository: https://github.com/ekinabi/aiw-hack-fra
 
 ## Care Studio starten
 
-Voraussetzung: Node.js 22.13 oder neuer (empfohlen: Node 24). Keine zusätzlichen Pakete erforderlich.
+Voraussetzung: Node.js 24. Für Hosting und Prüfungen zunächst `pnpm install` ausführen. Der lokale Server bleibt ohne Cloud-Zugang nutzbar.
 
 ```sh
 npm start
@@ -19,6 +19,10 @@ Die Mitarbeiter-App ist unter http://127.0.0.1:4180 erreichbar; die Kunden-App u
 Ohne API-Key läuft der gekennzeichnete Demo-Modus. Für die Live-KI `.env.example` nach `.env` kopieren, `OPENAI_API_KEY` setzen und neu starten. Die mitgelieferten Zahlungsregeln sind noch keine intern freigegebenen Condor-Policies. Zustellung erfolgt ausschließlich in einem lokalen Demo-Postfach, nicht per externer E-Mail.
 
 Architektur, API, Formate und Grenzen stehen in [specs/care-studio.md](specs/care-studio.md). Oberflächen liegen in `apps/customer/` und `apps/internal/`, gemeinsame Gestaltung und Dateieingabe in `apps/shared/`, Backend und Workflow-Engine in `server/`.
+
+## Auf Vercel bereitstellen
+
+Vercel-Konfiguration und Neon/Postgres-Anbindung sind enthalten. Im Vercel-Projekt die Repository-Wurzel als Root Directory verwenden, Neon verbinden und `DATABASE_URL`, `INTERNAL_USERNAME` sowie `INTERNAL_PASSWORD` setzen. Danach den neuesten Commit deployen. Die Kunden-App liegt unter `/`, die geschützte Mitarbeiter-App unter `/internal/`. Die genaue Einrichtung und Fehlerhilfe stehen in [specs/vercel-deployment.md](specs/vercel-deployment.md).
 
 ## Lokal arbeiten
 
@@ -59,4 +63,4 @@ Enthalten sind gemeinsame CSS-Tokens, Vorgaben für Kunden- und Mitarbeiteroberf
 - Geheimnisse und lokale Zugangsdaten gehören in eine nicht versionierte `.env`-Datei.
 - Benötigte Variablen sind ohne echte Zugangsdaten in `.env.example` dokumentiert.
 - `.editorconfig` definiert UTF-8, LF-Zeilenenden und zwei Leerzeichen für die Einrückung.
-- GitHub verwaltet den Quellcode. Ein Hosting der Anwendung ist noch nicht eingerichtet.
+- GitHub verwaltet den Quellcode. Vercel-Hosting ist vorbereitet; die projektbezogenen Datenbank- und Zugangswerte müssen in Vercel konfiguriert werden.

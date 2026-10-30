@@ -4,7 +4,7 @@ Stand: 30. Oktober 2026. Umsetzung des vom Nutzer beschriebenen Zwei-App-Modells
 
 ## Start und Aufbau
 
-Node.js 22.13+, empfohlen Node 24. `npm start` startet zwei lokale HTTP-Listener ohne weitere Pakete:
+Node.js 24. `npm start` startet zwei lokale HTTP-Listener für lokale Entwicklung:
 
 - `http://127.0.0.1:4181`: Kunden-App unter `apps/customer/`.
 - `http://127.0.0.1:4180`: Mitarbeiter-App unter `apps/internal/`.
@@ -12,6 +12,10 @@ Node.js 22.13+, empfohlen Node 24. `npm start` startet zwei lokale HTTP-Listener
 - `server/`: HTTP-APIs, SQLite-Speicher, Intake, automatische Job-Queue, LLM-Anbindung und Regeln.
 
 Ports sind über `PORT` und `CUSTOMER_PORT` konfigurierbar. SQLite liegt standardmäßig in `.data/care.sqlite`; `DATABASE_PATH` kann den Ort ändern. `.env.example` dokumentiert die Variablen. `OPENAI_API_KEY` und optional `OPENAI_MODEL` aktivieren die Live-KI. Ohne Key ist die Verarbeitung eine klar gekennzeichnete lokale Demo.
+
+## Hosting auf Vercel
+
+Für Vercel gibt es einen Function-Adapter und Neon/Postgres-Speicherung. Kunden-App: `/`; Mitarbeiter-App und ihre APIs: `/internal/` mit verpflichtendem Basic-Zugang. Die lokale SQLite-Datenbank bleibt erhalten. Einrichtung, Unterschiede und Grenzen sind in [vercel-deployment.md](vercel-deployment.md) beschrieben.
 
 ## Kundeneingang
 
@@ -57,7 +61,7 @@ Beide Listener binden ausschließlich Loopback und prüfen Host/Origin. Das ist 
 
 ## Validierung
 
-`npm test` führt die vorhandenen Prüfungen und drei gezielte Workflow-Checks aus: getrennte Kunden-API, idempotente Einreichung, Rückfrage-/Antwortschleife, menschliche Übernahme, Qualitätsfreigabe und Referenz-Ausschluss sowie nicht lesbare / strukturierte Eingaben. `npm run check` prüft JavaScript-Syntax. Live-API-Aufrufe werden ohne konfigurierten Schlüssel nicht als getestet bezeichnet.
+`npm test` führt die vorhandenen Prüfungen, zwei Hosting-Checks und drei gezielte Workflow-Checks aus: getrennte Kunden-API, idempotente Einreichung, Rückfrage-/Antwortschleife, menschliche Übernahme, Qualitätsfreigabe und Referenz-Ausschluss sowie nicht lesbare / strukturierte Eingaben. `npm run check` prüft JavaScript-Syntax. Live-API-Aufrufe werden ohne konfigurierten Schlüssel nicht als getestet bezeichnet.
 
 ## Quellen
 

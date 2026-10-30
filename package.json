@@ -3,11 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "start": "node --env-file-if-exists=.env server/index.mjs",
     "dev": "node --env-file-if-exists=.env --watch server/index.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check server/index.mjs && node --check server/workflow.mjs && node --check apps/customer/app.js && node --check apps/internal/app.js"
+    "check": "node --check server/index.mjs && node --check server/workflow.mjs && node --check apps/customer/app.js && node --check apps/internal/app.js",
+    "build": "node scripts/build-vercel.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.0",
+    "@vercel/functions": "^3.10.4"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.13"
   }
 }

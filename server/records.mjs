@@ -1,0 +1,5 @@
+import {randomUUID} from 'node:crypto';
+
+export const newCase=input=>({...input,id:'CC-'+randomUUID().slice(0,8).toUpperCase(),version:1,updatedAt:new Date().toISOString(),analysis:null,review:null,demo:false});
+export const caseSummary=c=>({id:c.id,name:c.name,subject:c.subject,booking:c.booking,updatedAt:c.updatedAt,version:c.version,route:c.review?'reviewed':c.analysis?.decision.route||'new',demo:c.demo,workflow:c.workflow||null,attachmentCount:c.attachments.length});
+export const referenceRecord=c=>({id:'REF-'+c.id,caseId:c.id,category:c.analysis.mapping.issues[0]?.category,summary:c.analysis.mapping.summary,sourceIds:c.analysis.decision.sourceIds,knowledgeVersion:c.analysis.decision.knowledgeVersion,reason:c.quality.reason,approvedBy:c.quality.reviewer,approvedAt:c.quality.at,synthetic:c.demo||c.analysis.mode==='demo',outcome:c.analysis.decision.route,response:c.analysis.draft,facts:c.analysis.mapping.extractedFacts,correction:c.review?{edited:c.review.edited,notes:c.review.notes}:null});
