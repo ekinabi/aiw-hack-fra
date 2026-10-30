@@ -48,6 +48,12 @@ export function decide(c, mapping, mode, catalog=solutions) {
   return {route,reasons:[...new Set(reasons)],missing:[...new Set(missing)],checks,solutionId:solution?.id||null,sourceIds:solution?[solution.id]:[],knowledgeVersion:KNOWLEDGE_VERSION,amount:route==='ready'?c.amount:null,currency:c.currency,requiresReview:true};
 }
 
+export function workflowDecision(c,mapping,mode){
+  const decision=decide(c,mapping,mode);
+  if(mapping.issues.length===1&&!mapping.uncertain&&!mapping.conflicts.length&&!c.conflict&&!c.linked&&!c.exception&&mapping.evidenceGaps.length){decision.route='missing';decision.amount=null;}
+  return decision;
+}
+
 export function templateDraft(c,d) {
   const english=c.language==='en';
   const amount=new Intl.NumberFormat(english?'en-GB':'de-DE',{style:'currency',currency:c.currency}).format(c.amount);

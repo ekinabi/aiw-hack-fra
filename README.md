@@ -4,7 +4,7 @@ Projekt-Repository: https://github.com/ekinabi/aiw-hack-fra
 
 ## Status
 
-Die Git-Projektbasis und ein lauffähiger interner Customer-Care-Prototyp sind eingerichtet. **Condor Care Studio** verarbeitet Beschwerden und Belege, ordnet sie vorhandenen Lösungen zu und erstellt prüfbare Antwort-E-Mails. Node.js-Backend, SQLite und eine optionale OpenAI-Anbindung laufen lokal; ein Hosting ist noch nicht eingerichtet.
+**Condor Customer Care** besteht aus zwei getrennten Apps: einer reduzierten Kunden-Eingabe und einem internen Workflow-Monitor. Beschwerden durchlaufen automatisch Eingang, Auswertung, Referenzabgleich und Antworterstellung. Rückfragen, menschliche Übernahme und Qualitätsreview folgen dem vereinbarten Case-Workflow. Node.js, SQLite und eine optionale OpenAI-Anbindung laufen lokal.
 
 ## Care Studio starten
 
@@ -14,9 +14,11 @@ Voraussetzung: Node.js 22.13 oder neuer (empfohlen: Node 24). Keine zusätzliche
 npm start
 ```
 
-Die App ist unter http://127.0.0.1:4180 erreichbar. Ohne API-Key läuft der klar gekennzeichnete Demo-Modus. Für die Live-KI `.env.example` nach `.env` kopieren, `OPENAI_API_KEY` setzen und den Server neu starten. Die mitgelieferten Lösungen sind noch keine intern freigegebenen Condor-Policies.
+Die Mitarbeiter-App ist unter http://127.0.0.1:4180 erreichbar; die Kunden-App unter http://127.0.0.1:4181. Beide starten mit demselben Befehl, haben eigene Einstiegsseiten und getrennte HTTP-Listener. Der Kunden-Listener stellt keine internen Fall-, Regel- oder Review-APIs bereit.
 
-Architektur, API, Eingabeformate, Grenzen und Tests stehen in [specs/care-studio.md](specs/care-studio.md). Der Prototyp gehört zum [internen Mitarbeiterbereich](apps/internal/README.md); seine Implementierung liegt derzeit unter `public/`, `server/` und `tests/` im Repository-Root. Das bestehende Layout wird beim ersten gemeinsamen Import beibehalten.
+Ohne API-Key läuft der gekennzeichnete Demo-Modus. Für die Live-KI `.env.example` nach `.env` kopieren, `OPENAI_API_KEY` setzen und neu starten. Die mitgelieferten Zahlungsregeln sind noch keine intern freigegebenen Condor-Policies. Zustellung erfolgt ausschließlich in einem lokalen Demo-Postfach, nicht per externer E-Mail.
+
+Architektur, API, Formate und Grenzen stehen in [specs/care-studio.md](specs/care-studio.md). Oberflächen liegen in `apps/customer/` und `apps/internal/`, gemeinsame Gestaltung und Dateieingabe in `apps/shared/`, Backend und Workflow-Engine in `server/`.
 
 ## Lokal arbeiten
 

@@ -43,9 +43,10 @@ test('strict input validation discards client-supplied analysis and rejects malf
   assert.throws(()=>validateInput({...c,payments:[{...c.payments[0],amount:'45'}]}));
   assert.throws(()=>validateInput({...c,attachments:[{name:'fake.pdf',type:'application/pdf',data:Buffer.from('not a PDF').toString('base64')}]}));
 });
-test('binary files become multimodal API inputs; email address is omitted',()=>{
-  const c=sample();c.attachments=[{name:'receipt.pdf',type:'application/pdf',data:'JVBERi0='},{name:'photo.png',type:'image/png',data:'abc'}];const content=inputContent(c);
+test('binary files become multimodal API inputs; email and mailbox access keys are omitted',()=>{
+  const c=sample();c.submissionId='private-mailbox-key';c.correspondence=[{id:c.submissionId,direction:'inbound',text:'Customer reply'}];c.attachments=[{name:'receipt.pdf',type:'application/pdf',data:'JVBERi0='},{name:'photo.png',type:'image/png',data:'abc'}];const content=inputContent(c);
   assert.deepEqual(content.map(x=>x.type),['input_text','input_file','input_image']);assert.ok(!content[0].text.includes(c.email));
+  assert.ok(!content[0].text.includes(c.submissionId));assert.ok(content[0].text.includes('Customer reply'));
 });
 test('API adapter uses Responses schema, handles success, refusal, failure and incomplete results',async()=>{
   let sent;

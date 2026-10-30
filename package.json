@@ -8,6 +8,6 @@
     "start": "node --env-file-if-exists=.env server/index.mjs",
     "dev": "node --env-file-if-exists=.env --watch server/index.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check server/index.mjs && node --check public/app.js"
+    "check": "node --check server/index.mjs && node --check server/workflow.mjs && node --check apps/customer/app.js && node --check apps/internal/app.js"
   }
 }

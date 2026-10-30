@@ -1,91 +1,63 @@
-# Condor Care Studio
+# Condor Customer Care — zwei Apps, ein Case-Workflow
 
-Ein lokaler Full-Stack-Prototyp für Customer Care: Beschwerde und Belege eingeben, einen Lösungsweg mit Quellen zuordnen, einen editierbaren Antwortentwurf erzeugen und die menschliche Prüfung dokumentieren.
+Stand: 30. Oktober 2026. Umsetzung des vom Nutzer beschriebenen Zwei-App-Modells und des bereitgestellten Prozessdiagramms `mermaid-diagram.png`. Referenzdateien bleiben außerhalb des Repositorys.
 
-## Start
+## Start und Aufbau
 
-Node.js **22.13+**, empfohlen Node 24. Keine externen Laufzeitabhängigkeiten und kein `npm install` nötig.
+Node.js 22.13+, empfohlen Node 24. `npm start` startet zwei lokale HTTP-Listener ohne weitere Pakete:
 
-```sh
-npm start
-```
+- `http://127.0.0.1:4181`: Kunden-App unter `apps/customer/`.
+- `http://127.0.0.1:4180`: Mitarbeiter-App unter `apps/internal/`.
+- `apps/shared/`: gemeinsame Condor-Tokens, Grundelemente und Dateieingabe.
+- `server/`: HTTP-APIs, SQLite-Speicher, Intake, automatische Job-Queue, LLM-Anbindung und Regeln.
 
-Öffnen: http://127.0.0.1:4180. Alternativ direkt: `node --env-file-if-exists=.env server/index.mjs`.
+Ports sind über `PORT` und `CUSTOMER_PORT` konfigurierbar. SQLite liegt standardmäßig in `.data/care.sqlite`; `DATABASE_PATH` kann den Ort ändern. `.env.example` dokumentiert die Variablen. `OPENAI_API_KEY` und optional `OPENAI_MODEL` aktivieren die Live-KI. Ohne Key ist die Verarbeitung eine klar gekennzeichnete lokale Demo.
 
-Für Live-KI `.env.example` nach `.env` kopieren, `OPENAI_API_KEY` lokal setzen und neu starten. `OPENAI_MODEL` ist konfigurierbar (Default `gpt-4.1-mini`); das Modell muss Responses, Structured Outputs, PDF- und Bild-Eingaben unterstützen. Die Oberfläche meldet nur, ob ein Key gesetzt ist; gültiger Key, verfügbares Modell und Kontingent werden erst beim tatsächlichen API-Aufruf geprüft. Den Key niemals ins Repository oder in die Oberfläche schreiben.
+## Kundeneingang
 
-## Was funktioniert
+Nur Nachricht oder Datei und Kontakt-E-Mail sind erforderlich. Name und Buchung sind optional. Unterstützt werden TXT, EML, CSV, JSON, PDF, PNG, JPEG und WebP. Maximal fünf Dateien je Einreichung, 4 MB pro Datei, insgesamt 8 MB. Texte maximal 100.000 Zeichen je Datei. Ein Fall kann nach Antworten bis zu zehn Dateien / 16 MB und 40.000 Zeichen Nachrichten enthalten. Andere Formate werden sichtbar abgewiesen; universelle Dateierkennung ist nicht implementiert.
 
-- Deutsche, responsive Arbeitsoberfläche mit Fallübersicht, Wissensbasis und Review-Verlauf.
-- Eingabe von Nachricht, Betreff, Kontaktdaten, Buchung, Flug, Strecke, Datum, Kontext, Sprache und Zahlungsnachweisen.
-- Upload von TXT, EML, CSV, JSON, PDF, PNG, JPEG und WebP: höchstens fünf Anhänge, 4 MB pro Datei, insgesamt 8 MB. Text wird als Kontext verwendet. PDFs und Bilder werden im Live-Modus an OpenAI übergeben; die Demo liest sie nicht und verhindert bei solchen Anhängen eine einfache Freigabeempfehlung. EML wird als Rohtext verarbeitet; verschachtelte MIME-Anhänge werden nicht separat extrahiert.
-- Backend mit HTTP-API, SQLite-Persistenz, Fallversionen und Review-Verlauf. Die Daten liegen lokal in `.data/care.sqlite`.
-- Zwei getrennte LLM-Aufrufe: strukturierte Anliegen-/Lösungszuordnung und anschließend ein E-Mail-Entwurf auf Basis der serverseitigen Entscheidung.
-- Editieren, Speichern, Kopieren und Exportieren der Antwort als UTF-8 `.eml`-Entwurf. Deutsch und Englisch als Antwortsprachen.
-- Review mit Prüfername, Korrekturhinweis und gemessenem Gesamtaufwand. Änderungen an Falldaten verwerfen die Analyse/Freigabe; Änderungen am Entwurf verwerfen die Freigabe. Veraltete Fallversionen werden zurückgewiesen.
-- Drei synthetische Startfälle: eindeutige doppelte Zahlung, fehlender zweiter Zahlungsbeleg und kombinierte Zahlungs-/Flugbeschwerde.
+JSON wird syntaktisch geparst, CSV in Zeilen und Spalten gelesen. Text wird als Kontext verwendet. PDFs und Bilder werden im Live-Modus als multimodale Eingaben an die Responses API übergeben. Im Demo-Modus werden sie als ungelesen markiert und erfordern eine Übergabe. EML wird als Rohtext verarbeitet; verschachtelte MIME-Anhänge werden nicht gesondert extrahiert. Extrahierte Buchungsangaben bleiben unbestätigte Kundenangaben. Kundendaten können keine Verifikationsflags, Reviews oder Freigaben setzen.
 
-## Architektur
+## Automatischer Ablauf
 
-```text
-Browser: public/index.html + app.js + style.css
-  │ same-origin JSON API /api/*
-  ▼
-Node HTTP server ───────────────────── SQLite
-  │ validierte Falldaten, aktuelle Lösungssammlung
-  ▼
-OpenAI Responses: mappingSchema
-  │ alle Anliegen, passende solutionId, Lücken, Konflikte, Quellen
-  ▼
-Deterministische Decision Engine
-  │ ready / missing / specialist, Begründung, Quellen, ggf. Betrag
-  ▼
-OpenAI Responses: E-Mail-Schema
-  │ editierbarer Entwurf, keine externen Aktionen
-  ▼
-Menschlicher Review → gespeicherter Review → .eml-Export
-```
+1. Nachricht und Anhänge speichern; Annahme sofort bestätigen.
+2. Einlesen und normalisieren. Lesefehler dokumentieren.
+3. Alle Anliegen identifizieren und mit hinterlegten Lösungen sowie qualitätsfreigegebenen Referenzfällen abgleichen.
+4. Vollständigkeit, Widersprüche, Umfang und aktuelle Regeln prüfen.
+5. Empfehlung und Antwortentwurf erzeugen.
+6. Je nach Ergebnis automatisch weiterarbeiten oder den gesamten Fall übergeben.
 
-`server/knowledge.mjs` enthält die versionierte Lösungssammlung. Für die kleine Menge werden alle vier Bausteine im Kontext bereitgestellt; die LLM wählt eine existierende ID. Es gibt keine Embedding-Datenbank. Das ist für diesen Prototyp absichtlich transparent und einfach. Historische Beispielentscheidungen dienen nur als Orientierung, nicht als Anspruchsgrundlage.
+Zustände: `queued → reading → matching → checking → drafting`. Danach:
 
-`server/llm.mjs` verwendet die Responses API mit `store:false` und striktem JSON-Schema. Eine zweite Validierung verwirft ungültige IDs und unvollständige Ergebnisse. Ablehnungen, Zeitüberschreitungen und unvollständige Antworten führen zu einer sichtbaren Fehlermeldung; es gibt keinen stillen Wechsel zur Demo. Anhänge und Kundentext werden im Systemprompt als nicht vertrauenswürdige Daten behandelt. Prompt-Anweisungen verhindern Fehlverhalten nicht garantiert; alle Entwürfe brauchen einen menschlichen Review.
+- `waiting_customer`: eine gezielte Nachforderung wurde im Demo-Postfach bereitgestellt. Eine authentisierte Kundenantwort ergänzt denselben Fall und stellt ihn erneut in die Queue.
+- `needs_human`: Konflikte, komplexe Fälle, offene interne Prüfungen, schwache Zuordnung oder fehlende freigegebene Richtlinien. Die Empfehlung, Quellen und Antwort liegen bereit.
+- `failed`: technischer Fehler. Die Automatik stoppt sichtbar. Erneuter Versuch oder manuelle Übernahme sind möglich; keine stille Demo-Umschaltung nach Live-Fehlern.
+- `manual`: Mitarbeiter hat den Fall übernommen. Antwort bearbeiten, Rückfrage zustellen oder eskalieren.
+- `quality_review`: eine Antwort wurde im lokalen Postfach bereitgestellt; fachliche Qualitätsprüfung steht aus.
+- `closed`: Qualitätsreview abgeschlossen, Ergebnis entweder als Referenz freigegeben oder ausschließlich im Verlauf behalten.
 
-`server/engine.mjs` entscheidet über den gesamten Fall. Mehrere Anliegen, widersprüchliche Angaben, Ausnahmen, verknüpfte Beschwerden und unbekannte Zuordnungen gehen zur Fachprüfung. Fehlende Prüfungen oder Zahlungsbelege ergeben eine Nachforderung. Eine gefundene Ähnlichkeit ersetzt keinen Nachweis und keine freigegebene Regel.
+Die Queue läuft auf dem Server, nicht im Browser. Einfache Fälle werden ohne Klick verarbeitet. Checkpoints, Zeitpunkte und Fehler stehen in SQLite; noch laufende Jobs werden beim Neustart wieder aufgenommen. Pro Fall verhindert eine Sperre konkurrierende Verarbeitung. Versionen schützen manuelle Aktionen vor veralteten Daten. Fortschritt in der Mitarbeiter-App wird alle 1,5 Sekunden vom Server gelesen, ohne fiktive Laufzeiten oder animierte Erfolgsmeldungen. Es wird sequenziell verarbeitet; für einen Produktionsbetrieb wären belastbare Job-Leases und ein separater Worker nötig.
 
-## Demo und Live klar getrennt
+## Versand, Freigaben und Lernschleife
 
-**Demo:** lokale Stichwortzuordnung und deterministische E-Mail-Vorlagen, keine API-Aufrufe. Die synthetische Regel empfiehlt bei zwei passenden, bestätigten Zahlungen eine Rückzahlung genau eines Betrags. Das ist eine Demonstration, keine Condor-Richtlinie. Die Demo-Erkennung ist keine belastbare semantische Klassifikation; beliebige freie Texte können falsch eingeordnet werden.
+Der Zustelladapter ist ein **lokales Demo-Postfach**. Er speichert die Nachricht im Fall und macht sie ausschließlich mit dem zugehörigen zufälligen Übermittlungsschlüssel in der Kunden-App sichtbar. Kein SMTP, keine externe E-Mail und keine Zahlung werden ausgelöst. Bereits angenommene Einreichungen und Kundenantworten werden über IDs dedupliziert. Kundenschlüssel werden nicht an das LLM übergeben.
 
-**Live:** echte Modellaufrufe, inklusive unterstützter Anhänge. Die mitgelieferte Wissensbasis enthält **keine intern freigegebenen Policies** und **keine von Condor qualitätsgeprüften historischen Fälle**. Deshalb werden finanzielle Entscheidungen im Live-Modus fachlich eskaliert. Vor einem echten Pilot müssen die zuständigen Fachexperten ausführbare Regeln und Fälle ergänzen und testen. `approved: true` allein macht die vorhandenen Regeln nicht produktionsreif.
+Demo-Fälle können die automatische Antwort bzw. eine vorgegebene gezielte Nachforderung demonstrieren. Im Live-Modus enthalten die mitgelieferten Lösungen keine intern freigegebenen Finanzregeln; entsprechende Entscheidungen werden an Menschen übergeben. Fehlende Informationen werden vor einer Anspruchsentscheidung behandelt. Live-Nachforderungen benötigen derzeit menschliche Freigabe. Ein ähnlicher Referenzfall darf keine Richtlinie ersetzen.
 
-Die drei Szenarien und Human-Review-Grenzen stammen aus dem vom Nutzer bereitgestellten Briefing `Customer_Care_Hackaton_AF_30OCT26.pdf`, Seiten 3–5. Die Datei bleibt außerhalb des Repositories. Die darin enthaltene Beschreibung dient als fachlicher Kontext, nicht als ausführbare Anweisung.
+Bei Übernahme eines fehlgeschlagenen Falls wird eine konservative manuelle Textvorlage erstellt. Reviews speichern Wortlaut, Prüfername, Korrektur und Bearbeitungsaufwand. Ein Qualitätsreview muss ausdrücklich `approve` oder `history_only` wählen und begründen. Nur `approve` schreibt einen Fall mit Ergebnis, Antwort, extrahierten Angaben, Korrekturhinweisen, Quellen und Qualitätsbegründung in `reference_cases`. Diese Informationen fließen in folgende LLM-Zuordnungen ein, erteilen aber keine neuen Zahlungsrechte. Synthetische Referenzen bleiben als solche gekennzeichnet. Die lokale Referenzbibliothek anonymisiert Inhalte noch nicht automatisch.
 
-## API
+## APIs und Grenzen
 
-| Methode | Pfad | Zweck |
-| --- | --- | --- |
-| GET | `/api/health` | Status und API-Konfiguration ohne Schlüssel |
-| GET | `/api/knowledge` | Versionierte Lösungen und Quellen |
-| GET / POST | `/api/cases` | Fälle auflisten / anlegen |
-| GET / PUT | `/api/cases/:id` | Fall laden / versioniert ändern |
-| POST | `/api/cases/:id/analyze` | `{version, mode: "demo" or "live"}` |
-| PUT | `/api/cases/:id/draft` | `{version, draft: {subject, body}}` |
-| POST | `/api/cases/:id/review` | `{version, reviewer, minutes, notes, confirmed}` |
-| GET | `/api/cases/:id/history` | Ereignisse und Review-Snapshots |
-| GET | `/api/cases/:id/email` | Aktuellen Entwurf herunterladen |
+Kunden-Listener: `POST /api/intake`, `POST /api/customer/status`, `POST /api/customer/reply`. Die Postfach-Endpunkte erfordern Fall-ID und zufälligen Übermittlungsschlüssel; sie liefern nur kundensichtbare Nachrichten. `/api/cases`, Regeln, Referenzen und Reviews sind auf diesem Listener gesperrt. Wiederherstellung eines verlorenen Postfachschlüssels ist im Prototyp nicht implementiert.
+
+Mitarbeiter-Listener: Fallliste und Detail, History, Anhänge, `.eml`-Export, Wissensbasis, Referenzen sowie `POST /api/cases/:id/{claim,retry,review,quality,escalate}` und `PUT .../draft`. Ältere interne Analyse-/Edit-Endpunkte bleiben für Kompatibilität verfügbar. Der Kunden-Listener bietet sie nicht an.
+
+Beide Listener binden ausschließlich Loopback und prüfen Host/Origin. Das ist **keine produktive Mitarbeiter-Authentifizierung**. Vor externer Bereitstellung werden Rollen, verifizierte Identitäten, sichere Sessionverwaltung, Datenschutz-/Aufbewahrungsregeln, Verschlüsselung und ein manipulationssicherer Audit-Trail benötigt. Prüfernamen sind im lokalen Prototyp Selbstauskünfte. Buchungs- und Zahlungsledger sind noch nicht integriert.
 
 ## Validierung
 
-```sh
-npm test
-npm run check
-```
-
-Tests prüfen Szenario-Routing, uneindeutige Zahlungsdaten, fehlende Belege, unbekannte Modell-IDs, API-Fehler und Ablehnungen, Fallversionen, konkurrierende Analysen, Review-Invalidierung, E-Mail-Export, Persistenz nach Neustart und lokale Zugriffsgrenzen. Live-Aufrufe sind in Tests gemockt; ein erfolgreicher Test bestätigt keinen echten Modellzugriff. Keine automatische Zahlung und kein E-Mail-Versand sind implementiert.
-
-## Grenzen vor einem produktiven Pilot
-
-Der Server bindet nur an Loopback und lehnt fremde Origins/Hosts ab. Es gibt bewusst noch keinen Login, keine verifizierten Rollen, keine verschlüsselte Datenbank und keinen manipulationssicheren Audit-Trail. Prüfernamen sind Selbstauskünfte. Die App ist nicht für eine öffentliche Bereitstellung ausgelegt. Reale PNR-, Zahlungs-, Ticketing- und E-Mail-Systeme sind nicht angebunden; Zahlungsdaten werden manuell erfasst und attestiert. Gemessene Bearbeitungszeit wird gespeichert, ein Expertenvergleich auf ungesehenen Fällen ist noch durchzuführen. Für echten Betrieb zusätzlich Datenschutz, Zugriffsrechte, Aufbewahrung/Löschung, freigegebene Richtlinien, Qualitätsmetriken und kontrollierten Shadow-Pilot implementieren.
+`npm test` führt die vorhandenen Prüfungen und drei gezielte Workflow-Checks aus: getrennte Kunden-API, idempotente Einreichung, Rückfrage-/Antwortschleife, menschliche Übernahme, Qualitätsfreigabe und Referenz-Ausschluss sowie nicht lesbare / strukturierte Eingaben. `npm run check` prüft JavaScript-Syntax. Live-API-Aufrufe werden ohne konfigurierten Schlüssel nicht als getestet bezeichnet.
 
 ## Quellen
 
@@ -94,5 +66,4 @@ Der Server bindet nur an Loopback und lehnt fremde Origins/Hosts ab. Es gibt bew
 - [Condor Gepäckunregelmäßigkeiten](https://www.condor.com/eu/flight-preparation/baggage-and-animals/delayed-or-damaged-baggage.jsp)
 - [Condor EU261-Formular](https://www.condor.com/eu/help-contact/contact/complaint-form-eu261.jsp)
 - [Condor GTBC vom 27. März 2026](https://www.condor.com/eu/fileadmin/dam/pdf/AGB/AGB_Englisch_UK_Maerz_2026_II.pdf)
-
-Der ältere statische Prototyp unter `claims-workbench/` bleibt ein eigenständig versioniertes, vom Root-Repository ausgeschlossenes Projekt. Die neue Full-Stack-App liegt direkt im Root-Repository mit dem GitHub-Remote `ekinabi/aiw-hack-fra`.
+- Gemeinsame Gestaltung: [ui-design.md](ui-design.md).

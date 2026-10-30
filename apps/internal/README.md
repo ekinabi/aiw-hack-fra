@@ -4,10 +4,11 @@ Hier entstehen Oberflächen und Arbeitsabläufe für interne Mitarbeiter. Techno
 
 ## Condor Care Studio
 
-Der importierte Full-Stack-Prototyp gehört zu diesem Bereich. Seine bestehende Implementierung liegt zunächst im Repository-Root:
+Die Mitarbeiter-App wird hier implementiert und standardmäßig auf Port 4180 ausgeliefert:
 
-- [`public/`](../../public/): Oberfläche zur Fallbearbeitung, Wissensbasis, Antwortentwurf und Review.
+- `index.html`, `app.js`, `style.css`: Workflow-Monitor, Ausnahme-Warteschlange, manuelle Übernahme, Antwortprüfung, Qualitätsreview und Referenzbibliothek.
+- [`../shared/`](../shared/): gemeinsame Condor-Tokens, UI-Grundelemente und Hilfsfunktionen.
 - [`server/`](../../server/): HTTP-API, LLM-Zuordnung, regelbasierte Entscheidung und SQLite-Persistenz.
 - [`tests/`](../../tests/): vorhandene Prüfungen der Entscheidungslogik und API.
 
-Vom Repository-Root mit `npm start` starten. Details: [Care-Studio-Spezifikation](../../specs/care-studio.md). Der Kundenbereich bleibt separat; diese Oberfläche ist ein lokales Werkzeug für Mitarbeiter.
+Vom Repository-Root mit `npm start` starten. Die Kunden-App läuft separat auf Port 4181. Details: [Care-Studio-Spezifikation](../../specs/care-studio.md). Der interne Listener ist ausschließlich lokal gebunden; vor externem Einsatz werden authentifizierte Mitarbeiterrollen benötigt.

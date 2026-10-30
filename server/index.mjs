@@ -6,8 +6,10 @@ import {randomUUID} from 'node:crypto';
 import {createStore} from './store.mjs';
 import {solutions,KNOWLEDGE_VERSION} from './knowledge.mjs';
 import {HttpError,validateInput,validateDraft} from './validation.mjs';
-import {demoMapping,decide,templateDraft} from './engine.mjs';
+import {demoMapping,decide,workflowDecision,templateDraft} from './engine.mjs';
 import {mapWithLLM,draftWithLLM} from './llm.mjs';
+import {intakeInput} from './intake.mjs';
+import {createWorkflow,deliverLocally} from './workflow.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 async function readJson(req) {
@@ -20,7 +22,8 @@ const metadata=a=>a.map(({data,text,...rest})=>({...rest,bytes:data?Buffer.from(
 
 export function createApp({databasePath=process.env.DATABASE_PATH||resolve(root,'.data/care.sqlite'),apiKey=process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL||'gpt-4.1-mini',mapper=mapWithLLM,drafter=draftWithLLM}={}) {
   const store=createStore(databasePath), busy=new Set();
-  const server=createServer(async(req,res)=>{
+  const workflow=createWorkflow({store,busy,apiKey,model,mapper,drafter});
+  const handler=audience=>async(req,res)=>{
     const json=(value,status=200)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));};
     res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Cache-Control','no-store');
     res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -29,13 +32,48 @@ export function createApp({databasePath=process.env.DATABASE_PATH||resolve(root,
       if(!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) throw new HttpError(403,'Dieser Prototyp ist nur lokal erreichbar.');
       if(req.headers.origin&&req.headers.origin!==`http://${host}`) throw new HttpError(403,'Zugriff von fremder Herkunft blockiert.');
       const path=new URL(req.url,`http://${host}`).pathname;
-      if(path==='/api/health'&&req.method==='GET') return json({ok:true,liveAvailable:!!apiKey,model,knowledgeVersion:KNOWLEDGE_VERSION,storage:'SQLite'});
+      if(audience==='customer'){
+        if(path==='/api/intake'&&req.method==='POST'){
+          const body=await readJson(req);
+          if(typeof body.submissionId!=='string'||!/^[a-f0-9-]{36}$/.test(body.submissionId))throw new HttpError(400,'Übermittlungs-ID fehlt. Bitte die Seite neu laden.');
+          const prior=store.db.prepare("SELECT id FROM cases WHERE json_extract(data,'$.submissionId')=?").get(body.submissionId);
+          if(prior)return json({id:prior.id,received:true},200);
+          const c=store.create(intakeInput(body));c.submissionId=body.submissionId;c.correspondence=[{id:body.submissionId,direction:'inbound',at:new Date().toISOString(),text:c.message,attachmentNames:c.attachments.map(a=>a.name)}];store.save(c);
+          workflow.enqueue(c.id);
+          return json({id:c.id,received:true},202);
+        }
+        if(['/api/customer/status','/api/customer/reply'].includes(path)&&req.method==='POST'){
+          const body=await readJson(req);let c;
+          try{c=store.get(String(body.id));}catch{throw new HttpError(404,'Anliegen nicht gefunden.');}
+          if(!body.submissionId||c.submissionId!==body.submissionId)throw new HttpError(404,'Anliegen nicht gefunden.');
+          if(path.endsWith('/status'))return json({id:c.id,status:c.workflow?.status==='waiting_customer'?'reply_needed':['quality_review','closed','reviewed'].includes(c.workflow?.status)?'answered':'processing',messages:(c.correspondence||[]).map(m=>({direction:m.direction,at:m.at,text:m.text,subject:m.subject,attachmentNames:m.attachmentNames||[]}))});
+          if(typeof body.replyId!=='string'||!/^[a-f0-9-]{36}$/.test(body.replyId))throw new HttpError(400,'Antwort-ID fehlt.');
+          if(c.correspondence?.some(m=>m.id===body.replyId))return json({id:c.id,received:true});
+          if(c.workflow?.status!=='waiting_customer'||busy.has(c.id))throw new HttpError(409,'Der Fall wird bereits bearbeitet. Bitte den Status aktualisieren.');
+          const reply=intakeInput({message:body.message,attachments:body.attachments||[],email:c.email});
+          const attachments=[...c.attachments,...reply.attachments];
+          const size=attachments.reduce((n,a)=>n+(a.data?Buffer.from(a.data,'base64').length:Buffer.byteLength(a.text||'')),0);
+          if(attachments.length>10||size>16*1024*1024||c.message.length+reply.message.length>40000)throw new HttpError(400,'Das Anliegen erreicht die Größenbegrenzung. Bitte die zusätzlichen Informationen als kurze Textantwort senden.');
+          c.attachments=attachments;c.message+='\n\nKundenantwort:\n'+reply.message;
+          c.correspondence.push({id:body.replyId,direction:'inbound',at:new Date().toISOString(),text:reply.message,attachmentNames:reply.attachments.map(a=>a.name)});
+          c.version++;store.save(c);store.event(c.id,'customer_replied',{attachmentNames:reply.attachments.map(a=>a.name)});workflow.enqueue(c.id);return json({id:c.id,received:true},202);
+        }
+        if(path==='/api/health'&&req.method==='GET')return json({ok:true,mode:apiKey?'live':'demo'});
+        if(path.startsWith('/api/'))throw new HttpError(404,'Nicht gefunden.');
+      }
+      if(path==='/api/health'&&req.method==='GET') return json({ok:true,liveAvailable:!!apiKey,model,knowledgeVersion:KNOWLEDGE_VERSION,storage:'SQLite',customerUrl:`http://127.0.0.1:${customerServer.address()?.port||4181}`});
       if(path==='/api/knowledge'&&req.method==='GET') return json({version:KNOWLEDGE_VERSION,solutions});
+      if(path==='/api/references'&&req.method==='GET')return json(store.references());
+      const attachmentMatch=path.match(/^\/api\/cases\/([A-Z0-9-]+)\/attachments\/(\d+)$/);
+      if(attachmentMatch&&req.method==='GET'){
+        const a=store.get(attachmentMatch[1]).attachments[Number(attachmentMatch[2])];if(!a)throw new HttpError(404,'Datei nicht gefunden.');
+        res.writeHead(200,{'Content-Type':a.type,'Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(a.name)}`});return res.end(a.data?Buffer.from(a.data,'base64'):a.text);
+      }
       if(path==='/api/cases') {
         if(req.method==='GET')return json(store.list());
         if(req.method==='POST')return json(store.create(validateInput(await readJson(req))),201);
       }
-      const match=path.match(/^\/api\/cases\/([A-Z0-9-]+)(?:\/(analyze|draft|review|history|email))?$/);
+      const match=path.match(/^\/api\/cases\/([A-Z0-9-]+)(?:\/(analyze|draft|review|history|email|claim|retry|quality|escalate))?$/);
       if(match){
         const [,id,action]=match;
         let c=store.get(id);
@@ -53,7 +91,33 @@ export function createApp({databasePath=process.env.DATABASE_PATH||resolve(root,
           if(busy.has(id))throw new HttpError(409,'Dieser Fall wird gerade analysiert. Bitte kurz warten.');
           const body=await readJson(req);
           c=store.get(id);
+          if(busy.has(id))throw new HttpError(409,'Dieser Fall wird gerade verarbeitet.');
           if(c.version!==body.version)throw new HttpError(409,'Der Fall wurde geändert. Bitte neu laden.');
+          if(action==='quality'&&req.method==='POST'){
+            if(c.workflow?.status!=='quality_review'||!c.analysis)throw new HttpError(409,'Kein abgeschlossener Antwortfall für den Qualitätsreview.');
+            if(!['approve','history_only'].includes(body.decision)||typeof body.reviewer!=='string'||!body.reviewer.trim()||body.reviewer.length>120||typeof body.reason!=='string'||!body.reason.trim()||body.reason.length>3000)throw new HttpError(400,'Reviewer, Begründung und Qualitätsentscheidung sind erforderlich.');
+            c.quality={at:new Date().toISOString(),reviewer:body.reviewer.trim(),reason:body.reason,decision:body.decision};
+            if(body.decision==='approve')store.addReference(c);
+            else store.db.prepare('DELETE FROM reference_cases WHERE case_id=?').run(c.id);
+            c.workflow.status='closed';c.workflow.detail=body.decision==='approve'?'Abgeschlossen und als Referenzfall freigegeben.':'Abgeschlossen. Ergebnis bleibt ausschließlich im Fallverlauf.';c.version++;store.save(c);store.event(id,'quality_reviewed',c.quality);return json(c);
+          }
+          if(action==='escalate'&&req.method==='POST'){
+            if(c.workflow?.status!=='manual'||typeof body.notes!=='string'||!body.notes.trim()||body.notes.length>3000)throw new HttpError(400,'Einen übernommenen Fall und eine Eskalationsnotiz angeben.');
+            c.workflow.status='needs_human';c.workflow.detail='Zur weiteren Fachprüfung eskaliert.';c.workflow.reasons=[body.notes];c.workflow.owner=null;c.version++;store.save(c);store.event(id,'escalated',{notes:body.notes});return json(c);
+          }
+          if(action==='retry'&&req.method==='POST'){
+            if(c.workflow&&!['needs_human','failed','completed'].includes(c.workflow.status))throw new HttpError(409,'In diesem Zustand kann der Fall nicht erneut gestartet werden.');
+            return json(workflow.enqueue(id,{mode:body.mode||c.workflow?.mode||(apiKey?'live':'demo')}),202);
+          }
+          if(action==='claim'&&req.method==='POST'){
+            if(!['needs_human','failed'].includes(c.workflow?.status))throw new HttpError(409,'Der Fall ist nicht zur Übernahme verfügbar.');
+            if(typeof body.reviewer!=='string'||!body.reviewer.trim()||body.reviewer.length>120)throw new HttpError(400,'Bitte einen Bearbeiternamen eingeben.');
+            if(!c.analysis){const mapping=demoMapping(c);mapping.uncertain=true;const decision=decide(c,mapping,c.workflow.mode),draft=templateDraft(c,decision);c.analysis={id:randomUUID(),at:new Date().toISOString(),mode:c.workflow.mode,model:null,manualFallback:true,mapping,decision,draft,originalDraft:structuredClone(draft),referenceIds:[]};}
+            c.workflow.status='manual';c.workflow.owner=body.reviewer.trim();c.workflow.detail='Der Fall wird von einem Menschen bearbeitet.';c.version++;c.updatedAt=new Date().toISOString();
+            store.save(c);store.event(id,'claimed',{reviewer:c.workflow.owner});return json(c);
+          }
+          if(c.workflow&&['draft','review'].includes(action)&&c.workflow.status!=='manual')throw new HttpError(409,'Bitte den Fall vor der Bearbeitung übernehmen.');
+          if(c.workflow&&((!action&&req.method==='PUT')||action==='analyze'))throw new HttpError(409,'Dieser Fall wird über den automatischen Workflow bearbeitet.');
           if(!action&&req.method==='PUT')return json(store.update(id,body.version,validateInput(body.input)));
           if(action==='analyze'&&req.method==='POST'){
             if(!['demo','live'].includes(body.mode))throw new HttpError(400,'Analysemodus fehlt.');
@@ -80,25 +144,30 @@ export function createApp({databasePath=process.env.DATABASE_PATH||resolve(root,
           }
           if(action==='review'&&req.method==='POST'){
             if(!c.analysis||c.review)throw new HttpError(409,'Keine offene Analyse zur Prüfung vorhanden.');
+            if(c.workflow&&!['response','request_information'].includes(body.action))throw new HttpError(400,'Bitte den nächsten Schritt auswählen.');
             if(typeof body.reviewer!=='string'||!body.reviewer.trim()||body.reviewer.length>120||body.confirmed!==true||!Number.isFinite(body.minutes)||body.minutes<=0||body.minutes>480||typeof body.notes!=='string'||body.notes.length>3000)throw new HttpError(400,'Name, Prüfbestätigung und Bearbeitungszeit sind erforderlich.');
-            const fresh=decide(c,c.analysis.mapping,c.analysis.mode);
+            const fresh=(c.workflow?workflowDecision:decide)(c,c.analysis.mapping,c.analysis.mode);
             if(JSON.stringify(fresh)!==JSON.stringify(c.analysis.decision))throw new HttpError(409,'Regeln wurden geändert. Bitte erneut analysieren.');
             c.review={at:new Date().toISOString(),reviewer:body.reviewer.trim(),minutes:body.minutes,notes:body.notes,route:fresh.route,analysisId:c.analysis.id,edited:JSON.stringify(c.analysis.draft)!==JSON.stringify(c.analysis.originalDraft),draft:structuredClone(c.analysis.draft)};
+            if(c.workflow){deliverLocally(c,body.action==='request_information'?'information_request':'response');}
             c.version++;c.updatedAt=new Date().toISOString();store.save(c);store.event(id,'reviewed',c.review);return json(c);
           }
         }
         throw new HttpError(405,'Methode nicht unterstützt.');
       }
-      const files={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css'],'/favicon.svg':['favicon.svg','image/svg+xml']};
-      if(req.method==='GET'&&files[path]){const [file,type]=files[path];const data=await readFile(resolve(root,'public',file));res.writeHead(200,{'Content-Type':`${type}; charset=utf-8`});return res.end(data);}
+      const files={'/':['apps/'+audience+'/index.html','text/html'],'/app.js':['apps/'+audience+'/app.js','text/javascript'],'/style.css':['apps/'+audience+'/style.css','text/css'],
+        '/shared/base.css':['apps/shared/base.css','text/css'],'/shared/tokens.css':['apps/shared/tokens.css','text/css'],'/shared/files.js':['apps/shared/files.js','text/javascript'],'/shared/ui.js':['apps/shared/ui.js','text/javascript']};
+      if(req.method==='GET'&&files[path]){const [file,type]=files[path];const data=await readFile(resolve(root,file));res.writeHead(200,{'Content-Type':`${type}; charset=utf-8`});return res.end(data);}
       throw new HttpError(404,'Nicht gefunden.');
     }catch(error){json({error:error instanceof HttpError?error.message:'Interner Fehler. Bitte erneut versuchen.'},error.status||500);}
-  });
-  server.requestTimeout=90000;
-  return {server,store};
+  };
+  const server=createServer(handler('internal')),customerServer=createServer(handler('customer'));
+  server.requestTimeout=90000;customerServer.requestTimeout=90000;
+  return {server,customerServer,store,workflow};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-  const {server,store}=createApp();const port=Number(process.env.PORT||4180);
-  server.listen(port,'127.0.0.1',()=>console.log(`Condor Care Studio · http://127.0.0.1:${port}`));
-  const close=()=>server.close(()=>{store.close();process.exit(0);});process.on('SIGTERM',close);process.on('SIGINT',close);
+  const {server,customerServer,store,workflow}=createApp();const port=Number(process.env.PORT||4180),customerPort=Number(process.env.CUSTOMER_PORT||4181);
+  server.listen(port,'127.0.0.1',()=>{console.log(`Mitarbeiter-App · http://127.0.0.1:${port}`);workflow.resume();});
+  customerServer.listen(customerPort,'127.0.0.1',()=>console.log(`Kunden-App · http://127.0.0.1:${customerPort}`));
+  const close=async()=>{await workflow.stop();await Promise.all([new Promise(r=>server.close(r)),new Promise(r=>customerServer.close(r))]);store.close();process.exit(0);};process.on('SIGTERM',close);process.on('SIGINT',close);
 }
